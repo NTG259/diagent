@@ -78,6 +78,7 @@ const COLORS = { Disease: "#c0392b", Condition: "#e67e22", Symptom: "#f1c40f", R
 async function drawGraph(entity) {
   const g = await api("/api/graph" + (entity ? "?entity=" + encodeURIComponent(entity) : ""));
   if (!$("#entity").options.length) $("#entity").innerHTML = g.entities.map((e) => `<option>${e}</option>`).join("");
+  if (g.center) $("#entity").value = g.center;
   const nodes = new vis.DataSet(g.nodes.map((n) => ({ id: n.id, label: n.id, color: COLORS[n.type] || "#999", font: { color: "#111", size: 15 }, shape: "dot", size: n.id === g.center ? 26 : 15, title: n.type })));
   const edges = new vis.DataSet(g.edges.map((e) => ({ from: e.from, to: e.to, label: e.rel, arrows: "to", font: { size: 10, align: "middle" }, color: "#9bb" })));
   network?.destroy();

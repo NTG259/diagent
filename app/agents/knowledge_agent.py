@@ -10,6 +10,7 @@ from app.kb.document_retriever import get_retriever
 from app.kb.graph_store import get_graph_store
 
 NO_ENTITY_MIN_SCORE = 0.15
+GENERIC_ENTITIES = {"Đái tháo đường"}
 
 
 def in_domain(entities: list[str], docs: list[dict]) -> bool:
@@ -25,7 +26,9 @@ class KnowledgeAgent:
         kg, ret = get_graph_store(), get_retriever()
         query = f"{question} {extra_terms}".strip()
         entities = kg.link_entities(query)
-        facts = kg.facts(entities)
+        # specific entities first: the generic disease node would flood the facts list
+        specific = [e for e in entities if e not in GENERIC_ENTITIES]
+        facts = kg.facts(specific) if specific else kg.facts(entities)
         boost = [d for e in entities for d in kg.entities[e].get("docs", [])]
         docs = ret.search(query, boost_ids=boost)
         if not in_domain(entities, docs):

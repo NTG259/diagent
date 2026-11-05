@@ -23,7 +23,7 @@ def strip_accents(text: str) -> str:
 
 
 def split_sentences(text: str) -> list[str]:
-    return [s.strip() for s in re.split(r"(?<=[.;!?])\s+", text) if len(s.strip()) > 20]
+    return [s.strip() for s in re.split(r"(?<=[.!?])\s+", text) if len(s.strip()) > 20]
 
 
 class DocumentRetriever:
@@ -67,7 +67,11 @@ class DocumentRetriever:
         sent_m = self._l2(hstack([self.word_vec.transform([self._prep(s) for s, _ in cands]),
                                   self.char_vec.transform([self._prep(s) for s, _ in cands])]))
         sims = (sent_m @ q.T).toarray().ravel()
-        picked = sorted(np.argsort(-sims)[:n], key=lambda i: (docs.index(cands[i][1]), i))
+        # prefer sentences from higher-ranked documents, drop weakly related sentences
+        rank_bonus = np.array([0.15 * max(0, 1 - docs.index(d) / 2) for _, d in cands])
+        score = sims + rank_bonus
+        keep = [i for i in np.argsort(-score)[:n] if score[i] >= 0.5 * score.max()]
+        picked = sorted(keep, key=lambda i: (docs.index(cands[i][1]), i))
         return [{"sentence": cands[i][0], "doc_id": cands[i][1]["id"]} for i in picked]
 
 
