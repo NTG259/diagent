@@ -1,0 +1,13 @@
+{
+  "kg": {
+    "undirected_edges": 53,
+    "same_type_edges": 5,
+    "homophily": 0.09433962264150944,
+    "connected": true
+  },
+  "karate": {
+    "edges": 78,
+    "same_club_edges": 67,
+    "homophily": 0.8589743589743589
+  }
+}

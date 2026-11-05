@@ -1,0 +1,78 @@
+{
+  "info": {
+    "n_patients": 68,
+    "split_patients": {
+      "train": 47,
+      "val": 10,
+      "test": 11
+    },
+    "n_readings": 13434,
+    "glucose_mean": 160.2,
+    "glucose_std": 80.0,
+    "glucose_median": 149.0,
+    "min": 20.0,
+    "max": 501.0,
+    "frac_below_70": 0.1159,
+    "frac_above_180": 0.3602,
+    "median_readings_per_patient": 120.0,
+    "train_mu": 158.66,
+    "train_sd": 77.33,
+    "n_windows": {
+      "train": 9249,
+      "val": 1628,
+      "test": 2013
+    },
+    "bptt_grad_norm_by_step": [
+      0.011926386087898444,
+      0.013025584400239855,
+      0.01569186933612012,
+      0.018844640386000436,
+      0.025032784999254303,
+      0.030776172052259677,
+      0.03761245614454738,
+      0.07912758466937857
+    ]
+  },
+  "results": {
+    "Persistence (lần đo cuối)": {
+      "MAE": 80.85,
+      "RMSE": 108.82
+    },
+    "Trung bình cửa sổ": {
+      "MAE": 62.07,
+      "RMSE": 80.18
+    },
+    "Trung bình toàn cục (train)": {
+      "MAE": 69.32,
+      "RMSE": 85.51
+    },
+    "RNN NumPy (BPTT, h=16)": {
+      "MAE": 61.94,
+      "RMSE": 78.18
+    },
+    "RNN PyTorch (h=32)": {
+      "MAE": 61.51,
+      "MAE_std": 0.07,
+      "RMSE": 78.0,
+      "n_params": 1153
+    },
+    "LSTM PyTorch (h=32)": {
+      "MAE": 62.04,
+      "MAE_std": 0.41,
+      "RMSE": 78.41,
+      "n_params": 4513
+    },
+    "GRU PyTorch (h=32)": {
+      "MAE": 61.46,
+      "MAE_std": 0.57,
+      "RMSE": 78.02,
+      "n_params": 3393
+    },
+    "LSTM + đặc trưng thời gian": {
+      "MAE": 60.85,
+      "MAE_std": 1.33,
+      "RMSE": 76.83
+    }
+  },
+  "seconds": 1094.3
+}

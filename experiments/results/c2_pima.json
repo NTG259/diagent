@@ -1,0 +1,79 @@
+{
+  "stats": {
+    "n": 768,
+    "positive_rate": 0.349,
+    "missing": {
+      "Glucose": 5,
+      "BloodPressure": 35,
+      "SkinThickness": 227,
+      "Insulin": 374,
+      "BMI": 11
+    },
+    "split": {
+      "train": 537,
+      "val": 115,
+      "test": 116
+    }
+  },
+  "results": {
+    "NumPy (tự cài)": {
+      "threshold": 0.5,
+      "accuracy": 0.7586,
+      "precision": 0.7407,
+      "recall": 0.4878,
+      "f1": 0.5882,
+      "roc_auc": 0.867,
+      "confusion": {
+        "tn": 68,
+        "fp": 7,
+        "fn": 21,
+        "tp": 20
+      },
+      "n": 116
+    },
+    "scikit-learn": {
+      "threshold": 0.5,
+      "accuracy": 0.7586,
+      "precision": 0.7407,
+      "recall": 0.4878,
+      "f1": 0.5882,
+      "roc_auc": 0.867,
+      "confusion": {
+        "tn": 68,
+        "fp": 7,
+        "fn": 21,
+        "tp": 20
+      },
+      "n": 116
+    },
+    "PyTorch": {
+      "threshold": 0.5,
+      "accuracy": 0.7672,
+      "precision": 0.75,
+      "recall": 0.5122,
+      "f1": 0.6087,
+      "roc_auc": 0.866,
+      "confusion": {
+        "tn": 68,
+        "fp": 7,
+        "fn": 20,
+        "tp": 21
+      },
+      "n": 116
+    },
+    "max_abs_diff_numpy_vs_torch_prob": 0.01427291982690343,
+    "max_abs_diff_numpy_vs_sklearn_prob": 0.00022929538898291968,
+    "weights_numpy": {
+      "Pregnancies": 0.418,
+      "Glucose": 1.035,
+      "BloodPressure": -0.018,
+      "SkinThickness": -0.056,
+      "Insulin": 0.0,
+      "BMI": 0.66,
+      "DiabetesPedigreeFunction": 0.202,
+      "Age": 0.112
+    },
+    "final_train_loss": 0.46934221271200705,
+    "final_val_loss": 0.5179880980427274
+  }
+}

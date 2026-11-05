@@ -1,0 +1,84 @@
+{
+  "NumPy normal equation": {
+    "MAE": 42.794,
+    "RMSE": 53.853,
+    "R2": 0.4526
+  },
+  "NumPy gradient descent": {
+    "MAE": 42.816,
+    "RMSE": 53.786,
+    "R2": 0.454
+  },
+  "sklearn LinearRegression": {
+    "MAE": 42.794,
+    "RMSE": 53.853,
+    "R2": 0.4526
+  },
+  "sklearn Ridge (α=1)": {
+    "MAE": 42.812,
+    "RMSE": 53.777,
+    "R2": 0.4541
+  },
+  "NumPy Ridge normal equation (λ=1)": {
+    "MAE": 42.812,
+    "RMSE": 53.777,
+    "R2": 0.4541
+  },
+  "Baseline: trung bình y_train": {
+    "MAE": 64.006,
+    "RMSE": 73.222,
+    "R2": -0.012
+  },
+  "split": {
+    "train": 353,
+    "test": 89
+  },
+  "max_abs_coef_diff_NE_vs_sklearn": 1.6342482922482304e-13,
+  "max_abs_coef_diff_GD_vs_NE": 10.4033114683455,
+  "max_abs_coef_diff_ridgeNE_vs_sklearn": 8.526512829121202e-14,
+  "coef": {
+    "features": [
+      "age",
+      "sex",
+      "bmi",
+      "bp",
+      "s1",
+      "s2",
+      "s3",
+      "s4",
+      "s5",
+      "s6"
+    ],
+    "normal_eq": [
+      1.75,
+      -11.51,
+      25.61,
+      16.83,
+      -44.45,
+      24.64,
+      7.68,
+      13.14,
+      35.16,
+      2.35
+    ],
+    "ridge": [
+      1.81,
+      -11.45,
+      25.73,
+      16.73,
+      -34.67,
+      17.05,
+      3.37,
+      11.76,
+      31.38,
+      2.46
+    ],
+    "intercept": 153.74
+  },
+  "target_stats": {
+    "mean": 152.13,
+    "std": 77.01,
+    "min": 25.0,
+    "max": 346.0
+  }
+}
