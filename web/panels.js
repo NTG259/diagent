@@ -52,7 +52,8 @@ $("#btn-assess").addEventListener("click", async () => {
     const s = r.plan.steps;
     planChart?.destroy();
     planChart = new Chart($("#plan-chart"), { type: "line", data: { labels: ["T0", ...s.map((x) => "T" + x.month)],
-      datasets: [{ label: "HbA1c mô phỏng (%)", data: [r.plan.initial_state.hba1c, ...s.map((x) => x.sim_hba1c)], borderColor: "#1f6f4f", tension: .3 }] },
+      datasets: [{ label: "Theo kế hoạch DQN", data: [r.plan.initial_state.hba1c, ...s.map((x) => x.sim_hba1c)], borderColor: "#1f6f4f", tension: .3 },
+        { label: "Không can thiệp", data: [r.plan.initial_state.hba1c, ...r.plan.baseline_hba1c], borderColor: "#c0392b", borderDash: [6, 4], tension: .3 }] },
       options: { plugins: { title: { display: true, text: "Quỹ đạo HbA1c mô phỏng theo kế hoạch DQN" } } } });
   } catch (e) { $("#assess-out").textContent = "Lỗi: " + e.message; }
 });

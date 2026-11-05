@@ -50,7 +50,15 @@ class RecommendationAgent:
                           "masked_by_rule": len(valid) < len(ACTIONS),
                           "sim_hba1c": round(env.hba1c, 2), "sim_bmi": round(env.bmi, 1),
                           "reward": round(r, 3)})
-        return {"initial_state": state, "steps": steps,
+        # counterfactual: no intervention ("maintain"), still subject to the safety mask
+        base_env = DiabetesLifestyleEnv(noise=0.0, seed=0)
+        base_env.reset(state)
+        baseline = []
+        for _ in range(months):
+            valid = base_env.valid_actions()
+            base_env.step(5 if 5 in valid else valid[0])
+            baseline.append(round(base_env.hba1c, 2))
+        return {"initial_state": state, "steps": steps, "baseline_hba1c": baseline,
                 "note": "Kế hoạch sinh từ môi trường mô phỏng giáo dục; giá trị HbA1c/BMI là mô phỏng, không phải dự báo y khoa."}
 
 
