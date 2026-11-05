@@ -1,0 +1,115 @@
+{
+  "config": {
+    "episodes": 1500,
+    "gamma": 0.95,
+    "lr": 0.001,
+    "batch": 64,
+    "buffer": 20000,
+    "start": 500,
+    "target_every": 250,
+    "eps_start": 1.0,
+    "eps_end": 0.05,
+    "eps_decay_steps": 12000
+  },
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "actions": [
+    "Tư vấn dinh dưỡng (giảm tinh bột tinh chế, tăng rau xanh)",
+    "Kế hoạch vận động (150 phút/tuần cường độ vừa)",
+    "Tự theo dõi đường huyết tại nhà và ghi nhật ký",
+    "Hỗ trợ động lực / tâm lý, đặt mục tiêu nhỏ",
+    "Khám bác sĩ và xét nghiệm HbA1c để điều chỉnh điều trị",
+    "Duy trì thói quen hiện tại (không thêm can thiệp)"
+  ],
+  "results": {
+    "dqn_per_seed": {
+      "42": {
+        "mean_reward": 2.482,
+        "std_reward": 2.138,
+        "final_hba1c": 6.897,
+        "pct_hba1c_below_7": 0.48,
+        "action_share": [
+          0.187,
+          0.15,
+          0.161,
+          0.262,
+          0.225,
+          0.015
+        ]
+      },
+      "43": {
+        "mean_reward": 2.235,
+        "std_reward": 2.122,
+        "final_hba1c": 6.932,
+        "pct_hba1c_below_7": 0.492,
+        "action_share": [
+          0.262,
+          0.176,
+          0.043,
+          0.207,
+          0.277,
+          0.034
+        ]
+      },
+      "44": {
+        "mean_reward": 2.417,
+        "std_reward": 2.102,
+        "final_hba1c": 6.91,
+        "pct_hba1c_below_7": 0.494,
+        "action_share": [
+          0.198,
+          0.169,
+          0.168,
+          0.231,
+          0.234,
+          0.0
+        ]
+      }
+    },
+    "dqn_best": {
+      "mean_reward": 2.482,
+      "std_reward": 2.138,
+      "final_hba1c": 6.897,
+      "pct_hba1c_below_7": 0.48,
+      "action_share": [
+        0.187,
+        0.15,
+        0.161,
+        0.262,
+        0.225,
+        0.015
+      ]
+    },
+    "heuristic": {
+      "mean_reward": 0.827,
+      "std_reward": 1.785,
+      "final_hba1c": 7.934,
+      "pct_hba1c_below_7": 0.286,
+      "action_share": [
+        0.385,
+        0.385,
+        0.0,
+        0.166,
+        0.064,
+        0.0
+      ]
+    },
+    "random": {
+      "mean_reward": -0.051,
+      "std_reward": 2.28,
+      "final_hba1c": 8.045,
+      "pct_hba1c_below_7": 0.154,
+      "action_share": [
+        0.163,
+        0.156,
+        0.162,
+        0.162,
+        0.193,
+        0.165
+      ]
+    }
+  }
+}
