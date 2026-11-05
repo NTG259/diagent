@@ -1,0 +1,18 @@
+# ClaudeKit toolkit (local tooling, not part of the project)
+Claudekit Engineer v2.13.0/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Secrets / local config
+.env
+
+# Training logs (reports and figures are versioned)
+artifacts/reports/log_*.txt
+
+# Datasets live outside the repo (../data/raw)
+data/
