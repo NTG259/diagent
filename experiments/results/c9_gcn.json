@@ -1,0 +1,97 @@
+{
+  "karate": {
+    "labeled_nodes": [
+      0,
+      2,
+      33,
+      32
+    ],
+    "n_nodes": 34,
+    "n_edges": 78,
+    "class_counts": {
+      "0": 17,
+      "1": 17
+    },
+    "n_test": 30,
+    "fixed_labels": {
+      "GCN": 0.9666666388511658,
+      "MLP one-hot (không đồ thị)": 0.5,
+      "MLP đặc trưng bậc": 0.5
+    },
+    "random_labels_30runs": {
+      "GCN": {
+        "mean": 0.957777754465739,
+        "std": 0.04121608220934578,
+        "min": 0.7666666507720947
+      },
+      "MLP one-hot": {
+        "mean": 0.5,
+        "std": 0.0,
+        "min": 0.5
+      },
+      "MLP bậc": {
+        "mean": 0.47333334187666576,
+        "std": 0.05402331908601272,
+        "min": 0.4000000059604645
+      }
+    }
+  },
+  "kg": {
+    "n_nodes": 44,
+    "n_edges": 53,
+    "n_relations_total": 54,
+    "dropped": 0,
+    "n_isolated": 0,
+    "relation_types": 15,
+    "type_counts": {
+      "Disease": 4,
+      "Condition": 1,
+      "Symptom": 7,
+      "RiskFactor": 8,
+      "Test": 4,
+      "AcuteComplication": 3,
+      "ChronicComplication": 5,
+      "Intervention": 7,
+      "Drug": 4,
+      "Guideline": 1
+    },
+    "n_classes": 10,
+    "feature_sets": {
+      "one-hot (định danh)": {
+        "GCN": {
+          "mean": 0.3030303070942561,
+          "std": 0.09116126482692356
+        },
+        "MLP": {
+          "mean": 0.11060606390237808,
+          "std": 0.05589656756189813
+        }
+      },
+      "ngẫu nhiên N(0,1), 16 chiều": {
+        "GCN": {
+          "mean": 0.2181818226973216,
+          "std": 0.0816496580927727
+        },
+        "MLP": {
+          "mean": 0.11060606390237808,
+          "std": 0.05711538602026432
+        }
+      },
+      "số cạnh theo loại quan hệ (vào/ra)": {
+        "GCN": {
+          "mean": 0.5227272729078929,
+          "std": 0.10804421839176778
+        },
+        "MLP": {
+          "mean": 0.7499999980131785,
+          "std": 0.10676175012022963
+        }
+      }
+    },
+    "majority_baseline": {
+      "mean": 0.11666667014360428,
+      "std": 0.041797317076365324
+    }
+  },
+  "seconds": 238.2
+}
