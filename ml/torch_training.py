@@ -46,8 +46,8 @@ def train_torch(model: nn.Module, Xtr, ytr, Xva, yva, *, task: str = "binary",
             total += loss.item() * len(idx)
         model.eval()
         with torch.no_grad():  # batched validation keeps memory bounded on large datasets
-            val = sum(loss_fn(model(Xva_t[i:i + 8192]), yva_t[i:i + 8192]).item() * len(yva_t[i:i + 8192])
-                      for i in range(0, len(Xva_t), 8192)) / len(Xva_t)
+            val = sum(loss_fn(model(Xva_t[i:i + 2048]), yva_t[i:i + 2048]).item() * len(yva_t[i:i + 2048])
+                      for i in range(0, len(Xva_t), 2048)) / len(Xva_t)
         history["train_loss"].append(round(total / len(Xtr_t), 5))
         history["val_loss"].append(round(val, 5))
         if val < best_val - 1e-5:

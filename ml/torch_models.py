@@ -71,7 +71,7 @@ def count_params(model: nn.Module) -> int:
     return sum(p.numel() for p in model.parameters() if p.requires_grad)
 
 
-def predict_proba(model: nn.Module, X, batch: int = 8192) -> np.ndarray:
+def predict_proba(model: nn.Module, X, batch: int = 2048) -> np.ndarray:
     """Sigmoid scores for a numpy matrix, in eval mode, without gradients."""
     model.eval()
     out = []
