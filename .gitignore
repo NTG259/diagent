@@ -5,14 +5,26 @@ Claudekit Engineer v2.13.0/
 __pycache__/
 *.py[cod]
 .venv/
+venv/
 .pytest_cache/
 .ipynb_checkpoints/
+*.egg-info/
 
 # Secrets / local config
 .env
-
-# Training logs (reports and figures are versioned)
-artifacts/reports/log_*.txt
+.env.*
+!.env.example
 
 # Datasets live outside the repo (../data/raw)
 data/
+
+# Generated outputs that are not versioned
+artifacts/reports/log_*.txt
+artifacts/figures/experiments/
+*.log
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
