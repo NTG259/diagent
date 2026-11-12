@@ -14,6 +14,7 @@ DROP_TAGS = ["script", "style", "noscript", "svg", "iframe", "form", "nav", "foo
 BOILER_RE = re.compile(r"(^|[-_ ])(nav|menu|footer|sidebar|breadcrumb|share|social|related|comment|banner|cookie|"
                        r"popup|modal|advert|ads|promo|tag|author-box|newsletter|rating|booking|hotline)([-_ ]|$)", re.I)
 MIN_PARAGRAPH = 40  # characters; shorter lines are usually UI labels
+LISTING_RE = re.compile(r"^\d{1,2}/\d{1,2}/\d{4}\s*\|")  # "31/12/2023 | Title" = related-article listing line
 
 
 def clean_text(text: str) -> str:
@@ -60,7 +61,7 @@ def extract_html(html: str) -> tuple[str, list[str]]:
         if el.name in ("h2", "h3", "h4"):
             if len(txt) >= 5:
                 paras.append(txt)  # headings are kept (short) so chunks carry their section title
-        elif len(txt) >= MIN_PARAGRAPH and txt not in seen:
+        elif len(txt) >= MIN_PARAGRAPH and txt not in seen and not LISTING_RE.match(txt):
             paras.append(txt)
             seen.add(txt)
     return title, paras

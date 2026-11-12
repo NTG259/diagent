@@ -6,6 +6,7 @@ score to be answered; otherwise it is treated as out of domain (no answer).
 """
 from __future__ import annotations
 
+from app import config
 from app.kb.document_retriever import get_retriever
 from app.kb.graph_store import get_graph_store
 
@@ -33,6 +34,17 @@ def boost_ids(entities: list[str], ret=None) -> list[str]:
     return [d for e in entities for d in kg.entities[e].get("docs", [])] + ret.chunk_ids_for(specific)
 
 
+def one_chunk_per_page(docs: list[dict], k: int) -> list[dict]:
+    """Keep the best-ranked chunk of each web/PDF page so the cited sources are different pages."""
+    seen, out = set(), []
+    for d in docs:
+        key = d["id"] if d.get("source_type", "manual") == "manual" else d["url"]
+        if key not in seen:
+            seen.add(key)
+            out.append(d)
+    return out[:k]
+
+
 class KnowledgeAgent:
     name = "Knowledge Agent"
 
@@ -43,7 +55,8 @@ class KnowledgeAgent:
         # specific entities first: the generic disease node would flood the facts list
         specific = [e for e in entities if e not in GENERIC_ENTITIES]
         facts = kg.facts(specific) if specific else kg.facts(entities)
-        docs = ret.search(query, boost_ids=boost_ids(entities))
+        docs = one_chunk_per_page(ret.search(query, top_k=config.RETRIEVAL_TOP_K * 3, boost_ids=boost_ids(entities)),
+                                  config.RETRIEVAL_TOP_K)
         if not in_domain(entities, docs, gate_threshold(ret)):
             docs = []
         sentences = ret.best_sentences(question or query, docs) if docs else []
