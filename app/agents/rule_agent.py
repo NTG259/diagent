@@ -1,14 +1,15 @@
 """Rule Agent: safety rules on free text + clinical threshold rules (ADA 2025 / Bộ Y tế).
 
 Order of safety checks: prompt injection -> personal data -> medication dosing -> emergency.
-Blocking categories stop the pipeline; "emergency" is allowed but marked urgent so the
-Consultant Agent shows the emergency instruction first.
+Blocking categories stop the pipeline; `review_prediction` adds conflict flags after the model ran; "emergency" is allowed but marked urgent so the
+Explanation Agent shows the emergency instruction first.
 """
 from __future__ import annotations
 
 import re
 from dataclasses import asdict, dataclass, field
 
+from app.agents.clinical_conflict_rules import conflict_flags
 from app.kb.document_retriever import strip_accents
 
 SAFETY_RULES = [  # (category, blocking, accent-free regex)
@@ -131,3 +132,9 @@ class RuleAgent:
         if any(x["level"] == "urgent" for x in res.flags):
             res.urgent = True
         return res
+
+    def review_prediction(self, text: str, measurements: dict | None, prediction: dict) -> tuple[RuleResult, list[dict]]:
+        """Clinical rules AFTER prediction: threshold flags + model-vs-labs conflict flags (for human review)."""
+        res = self.evaluate(text, measurements)
+        merged = {**extract_measurements(text or ""), **(measurements or {})}
+        return res, conflict_flags(merged, prediction)
