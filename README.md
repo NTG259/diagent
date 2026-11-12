@@ -98,11 +98,11 @@ python -m ml.build_knowledge_graph          # nạp 60 node, 113 quan hệ
 uvicorn app.main:app --port 8000
 ```
 
-**Nạp đồ thị bằng file Cypher (không cần Python):** `knowledge/diabetes_kg.cypher` được sinh từ JSON bằng
+**Nạp đồ thị bằng file Cypher (không cần Python):** `knowledge/DB_diabet.cypher` được sinh từ JSON bằng
 `python -m ml.export_cypher`; dán vào Neo4j Browser (http://localhost:7474) hoặc chạy:
 
 ```bash
-docker exec -i dia_agent-neo4j-1 cypher-shell -u neo4j -p <mật-khẩu> < knowledge/diabetes_kg.cypher
+docker exec -i dia_agent-neo4j-1 cypher-shell -u neo4j -p <mật-khẩu> < knowledge/DB_diabet.cypher
 ```
 
 File dùng `MERGE` + ràng buộc duy nhất nên chạy lại không tạo trùng; cuối file có 5 truy vấn mẫu.
@@ -145,7 +145,7 @@ dia-agent/
 ├── ml/                  # data_loader, torch_models, training scripts, rl_environment,
 │                        # build_knowledge_graph, evaluate_agents
 ├── knowledge/           # documents.json (16 tài liệu), kg_triples.json (44 thực thể, 54 quan hệ),
-│                        # diabetes_kg.cypher (script Neo4j sinh từ JSON), evaluation_benchmark.json
+│                        # DB_diabet.cypher (script Neo4j sinh từ JSON), evaluation_benchmark.json
 ├── web/                 # index.html, styles.css, app.js, panels.js
 ├── experiments/         # thực nghiệm cho tiểu luận: ML cơ bản, CNN, RNN, GCN
 ├── artifacts/           # models/, reports/, figures/

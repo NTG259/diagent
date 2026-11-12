@@ -1,7 +1,7 @@
 """Export the knowledge graph (knowledge/*.json) to a standalone Cypher script.
 
-The generated knowledge/diabetes_kg.cypher can be pasted into Neo4j Browser or run with
-`cypher-shell -f knowledge/diabetes_kg.cypher`. It uses MERGE + constraints, so running it
+The generated knowledge/DB_diabet.cypher can be pasted into Neo4j Browser or run with
+`cypher-shell -f knowledge/DB_diabet.cypher`. It uses MERGE + constraints, so running it
 several times never creates duplicates. JSON stays the single source of truth.
 
 Run: python -m ml.export_cypher
@@ -12,7 +12,7 @@ import json
 
 from app import config
 
-OUT = config.KNOWLEDGE_DIR / "diabetes_kg.cypher"
+OUT = config.KNOWLEDGE_DIR / "DB_diabet.cypher"
 
 SAMPLE_QUERIES = """
 // ---------------------------------------------------------------------------
