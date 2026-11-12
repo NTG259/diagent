@@ -40,19 +40,19 @@
       "chunks": 371
     },
     "tfidf_only": {
-      "recall@1": 0.231,
-      "recall@3": 0.423,
-      "mrr": 0.341,
+      "recall@1": 0.269,
+      "recall@3": 0.462,
+      "mrr": 0.37,
       "n": 26
     },
     "graphrag": {
       "recall@1": 0.269,
-      "recall@3": 0.538,
-      "mrr": 0.412,
+      "recall@3": 0.577,
+      "mrr": 0.428,
       "n": 26
     },
     "graphrag_topic_hit@1": 0.885,
-    "top3_share_non_manual": 0.789,
+    "top3_share_non_manual": 0.75,
     "out_of_domain_rejection": {
       "rejected": 6,
       "n": 6,
