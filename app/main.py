@@ -12,6 +12,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app import config
 from app.agents import coordinator_graph
+from app.agents.audit_agent import find_record
 from app.agents.feature_attribution_agent import FeatureAttributionAgent
 from app.agents.glucose_monitoring_agent import GlucoseMonitoringAgent
 from app.agents.prediction_agent import age_to_brfss_category
@@ -40,23 +41,28 @@ def chat(req: ChatRequest):
 
 @app.post("/api/assess")
 def assess(req: AssessRequest):
-    feats = dict(req.features)
-    if req.kind == "cdc" and "AgeYears" in feats:  # UI sends age in years
-        feats["Age"] = age_to_brfss_category(feats.pop("AgeYears"))
-    meas = dict(req.measurements)
-    if req.kind == "pima":
-        meas.setdefault("glucose_random", feats.get("Glucose"))  # Pima glucose is 2h OGTT value
-        meas.setdefault("bmi", feats.get("BMI"))
-        meas = {k: v for k, v in meas.items() if v}
-    else:
-        meas.setdefault("bmi", feats.get("BMI"))
+    """Raw inputs go to the Patient Data Agent (validation, BMI, unit conversion); invalid -> HTTP 422."""
     try:
-        return coordinator_graph.run({"task": "assess", "kind": req.kind, "features": feats,
-                                      "measurements": meas, "question": ""})
-    except ValueError as exc:
-        raise HTTPException(422, str(exc)) from exc
+        out = coordinator_graph.run({"task": "assess", "kind": req.kind, "features": dict(req.features),
+                                     "measurements": dict(req.measurements), "glucose_unit": req.glucose_unit,
+                                     "question": ""})
     except FileNotFoundError as exc:
         raise HTTPException(503, "Chưa có mô hình – hãy chạy các script huấn luyện trong ml/") from exc
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    if out.get("status") == "invalid":
+        raise HTTPException(422, {"message": out["message"], "errors": out["errors"], "warnings": out["warnings"],
+                                  "request_id": out["request_id"], "trace": out["trace"]})
+    return out
+
+
+@app.get("/api/audit/{request_id}")
+def audit_record(request_id: str):
+    """Audit record (messages, trace, model versions, flags) of one request."""
+    rec = find_record(request_id)
+    if rec is None:
+        raise HTTPException(404, "Không tìm thấy bản ghi kiểm toán cho request_id này")
+    return rec
 
 
 @app.post("/api/forecast")

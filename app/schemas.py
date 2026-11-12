@@ -20,6 +20,7 @@ class AssessRequest(BaseModel):
     kind: Literal["cdc", "pima"] = "cdc"
     features: dict[str, float]
     measurements: dict[str, float] = Field(default_factory=dict)
+    glucose_unit: Literal["mg/dL", "mmol/L"] = "mg/dL"  # unit of every glucose value in the request
 
     @field_validator("features")
     @classmethod

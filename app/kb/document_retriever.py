@@ -28,6 +28,7 @@ def split_sentences(text: str) -> list[str]:
 
 class DocumentRetriever:
     def __init__(self):
+        self.n_chunks = 0  # web/PDF chunks merged into the corpus
         self.docs = json.loads((config.KNOWLEDGE_DIR / "documents.json").read_text(encoding="utf-8"))
         corpus = [self._prep(d["title"] + ". " + d["topic"] + ". " + d["text"]) for d in self.docs]
         self.word_vec = TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True)

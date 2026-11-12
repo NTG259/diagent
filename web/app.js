@@ -3,7 +3,7 @@ const $ = (s) => document.querySelector(s);
 const api = async (path, body) => {
   const r = await fetch(path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
   const data = await r.json();
-  if (!r.ok) throw new Error(typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail));
+  if (!r.ok) throw new Error(typeof data.detail === "string" ? data.detail : data.detail?.errors ? data.detail.errors.join("; ") : JSON.stringify(data.detail));
   return data;
 };
 

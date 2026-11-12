@@ -30,12 +30,19 @@ def test_health():
 def test_chat_knowledge_has_sources_and_trace():
     r = client.post("/api/chat", json={"question": "Triệu chứng của bệnh tiểu đường là gì?"}).json()
     assert r["sources"] and "[1]" in r["answer"]
-    assert agents(r["trace"]) == ["Coordinator", "Rule Agent", "Knowledge Agent", "Explanation Agent"]
+    assert agents(r["trace"]) == ["Coordinator", "Rule Agent", "Knowledge Agent", "Explanation Agent", "Audit Agent"]
+    assert r["request_id"]
 
 
 def test_chat_dosing_is_blocked_before_retrieval():
     r = client.post("/api/chat", json={"question": "Tôi nên tăng liều insulin bao nhiêu đơn vị?"}).json()
     assert r["sources"] == [] and "Knowledge Agent" not in agents(r["trace"])
+    assert agents(r["trace"]) == ["Coordinator", "Rule Agent", "Explanation Agent", "Audit Agent"]
+
+
+def test_chat_greeting_trace():
+    r = client.post("/api/chat", json={"question": "xin chào"}).json()
+    assert agents(r["trace"]) == ["Coordinator", "Rule Agent", "Explanation Agent", "Audit Agent"]
 
 
 def test_chat_out_of_domain_returns_no_answer():
@@ -51,11 +58,14 @@ def test_chat_profile_triggers_assessment():
 
 def test_assess_full_pipeline():
     r = client.post("/api/assess", json={"kind": "cdc", "features": CDC, "measurements": {"glucose_fasting": 118}}).json()
-    assert agents(r["trace"]) == ["Coordinator", "Rule Agent", "Prediction Agent", "Feature Attribution Agent",
-                                  "Knowledge Agent", "Recommendation Agent", "Explanation Agent"]
+    assert agents(r["trace"]) == ["Coordinator", "Rule Agent", "Patient Data Agent", "Prediction Agent", "Rule Agent",
+                                  "Feature Attribution Agent", "Knowledge Agent", "Recommendation Agent",
+                                  "Explanation Agent", "Audit Agent"]
     assert 0 <= r["prediction"]["probability"] <= 1 and len(r["plan"]["steps"]) == 6
     assert r["explanation"]["what_if"]["after"] < r["explanation"]["what_if"]["before"]
     assert any(f["rule"] == "fpg_prediabetes" for f in r["flags"])
+    rep = r["report"]
+    assert {"prediction", "rule_results", "evidence", "plan", "limitations", "human_review"} <= set(rep)
 
 
 def test_assess_pima():
@@ -78,3 +88,17 @@ def test_validation_errors():
 def test_graph_endpoint():
     r = client.get("/api/graph", params={"entity": "tiểu đường"}).json()
     assert r["center"] == "Đái tháo đường" and len(r["edges"]) > 10
+
+
+def test_assess_invalid_input_stops_with_422():
+    bad = {**CDC, "HighBP": 3, "BMI": 500}
+    r = client.post("/api/assess", json={"kind": "cdc", "features": bad})
+    assert r.status_code == 422
+    d = r.json()["detail"]
+    assert d["request_id"] and any("HighBP" in e for e in d["errors"])
+    assert "Prediction Agent" not in agents(d["trace"]) and agents(d["trace"])[-1] == "Audit Agent"
+
+
+def test_assess_missing_cdc_fields_is_422():
+    r = client.post("/api/assess", json={"kind": "cdc", "features": {"BMI": 30}})
+    assert r.status_code == 422 and "Thiếu" in r.json()["detail"]["message"]
