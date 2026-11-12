@@ -64,4 +64,4 @@ async function ask(q) {
 }
 $("#chat-form").addEventListener("submit", (e) => { e.preventDefault(); const q = $("#q").value.trim(); if (q.length > 1) { $("#q").value = ""; ask(q); } });
 document.querySelectorAll(".suggest button").forEach((b) => b.addEventListener("click", () => ask(b.textContent)));
-addMsg("bot", md("Xin chào! Tôi là **DiaAgent**. Câu hỏi của bạn sẽ đi qua Rule Agent → Knowledge Agent (Neo4j + RAG) → Consultant Agent. Hãy thử một câu hỏi gợi ý bên dưới."));
+addMsg("bot", md("Xin chào! Tôi là **DiaAgent**. Câu hỏi của bạn sẽ đi qua Rule Agent → Knowledge Agent (Neo4j + RAG) → Explanation Agent → Audit Agent. Hãy thử một câu hỏi gợi ý bên dưới."));

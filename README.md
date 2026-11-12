@@ -25,9 +25,9 @@
 
 | Tab | Mô tả | Agent tham gia |
 |---|---|---|
-| **Tư vấn** | Hỏi đáp tiếng Việt có trích dẫn nguồn, hiển thị trace; câu chat chứa hồ sơ sức khỏe tự chuyển sang đánh giá nguy cơ | Coordinator → Rule → Knowledge → Consultant |
-| **Đánh giá nguy cơ** | Biểu mẫu lối sống (CDC) hoặc lâm sàng (Pima) → xác suất, yếu tố đóng góp, what-if, cờ luật, kế hoạch 6 tháng | + Prediction, Explanation, Recommendation |
-| **Dự báo đường huyết** | Thống kê TIR/CV/xu hướng, dự báo LSTM 3 lần đo tiếp theo, cảnh báo | Monitoring → Prediction → Rule |
+| **Tư vấn** | Hỏi đáp tiếng Việt có trích dẫn nguồn, hiển thị trace; câu chat chứa hồ sơ sức khỏe tự chuyển sang đánh giá nguy cơ | Coordinator → Rule → Knowledge → Explanation |
+| **Đánh giá nguy cơ** | Biểu mẫu lối sống (CDC) hoặc lâm sàng (Pima) → xác suất, yếu tố đóng góp, what-if, cờ luật, kế hoạch 6 tháng | + Prediction, Feature Attribution, Recommendation |
+| **Dự báo đường huyết** | Thống kê TIR/CV/xu hướng, dự báo LSTM 3 lần đo tiếp theo, cảnh báo | Glucose Monitoring → Prediction → Rule |
 | **Đồ thị tri thức** | Vẽ đồ thị Neo4j quanh một thực thể (vis-network) | Knowledge |
 | **Mô hình** | Bảng kết quả đánh giá đọc từ `artifacts/reports` | – |
 

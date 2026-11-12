@@ -30,7 +30,7 @@ def test_health():
 def test_chat_knowledge_has_sources_and_trace():
     r = client.post("/api/chat", json={"question": "Triệu chứng của bệnh tiểu đường là gì?"}).json()
     assert r["sources"] and "[1]" in r["answer"]
-    assert agents(r["trace"]) == ["Coordinator", "Rule Agent", "Knowledge Agent", "Consultant Agent"]
+    assert agents(r["trace"]) == ["Coordinator", "Rule Agent", "Knowledge Agent", "Explanation Agent"]
 
 
 def test_chat_dosing_is_blocked_before_retrieval():
@@ -51,8 +51,8 @@ def test_chat_profile_triggers_assessment():
 
 def test_assess_full_pipeline():
     r = client.post("/api/assess", json={"kind": "cdc", "features": CDC, "measurements": {"glucose_fasting": 118}}).json()
-    assert agents(r["trace"]) == ["Coordinator", "Rule Agent", "Prediction Agent", "Explanation Agent",
-                                  "Knowledge Agent", "Recommendation Agent", "Consultant Agent"]
+    assert agents(r["trace"]) == ["Coordinator", "Rule Agent", "Prediction Agent", "Feature Attribution Agent",
+                                  "Knowledge Agent", "Recommendation Agent", "Explanation Agent"]
     assert 0 <= r["prediction"]["probability"] <= 1 and len(r["plan"]["steps"]) == 6
     assert r["explanation"]["what_if"]["after"] < r["explanation"]["what_if"]["before"]
     assert any(f["rule"] == "fpg_prediabetes" for f in r["flags"])

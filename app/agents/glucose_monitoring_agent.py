@@ -1,4 +1,4 @@
-"""Monitoring Agent: analyses a self-monitoring glucose diary, forecasts the next
+"""Glucose Monitoring Agent: analyses a self-monitoring glucose diary, forecasts the next
 readings with the Prediction Agent and lets the Rule Agent check the forecast."""
 from __future__ import annotations
 
@@ -7,8 +7,8 @@ import numpy as np
 from app.agents.prediction_agent import get_prediction_agent
 
 
-class MonitoringAgent:
-    name = "Monitoring Agent"
+class GlucoseMonitoringAgent:
+    name = "Glucose Monitoring Agent"
 
     def analyse(self, readings: list[float], hours: list[float] | None = None, steps: int = 3) -> dict:
         g = np.array(readings, dtype=float)
@@ -38,6 +38,6 @@ class MonitoringAgent:
         if alerts:
             summary += "\n\n" + "\n".join(f"- {a}" for a in alerts)
         return {**fc, "stats": stats, "alerts": alerts, "summary": summary,
-                "trace": [{"agent": "Monitoring Agent", "action": "thống kê TIR, CV, xu hướng", "ms": 0},
+                "trace": [{"agent": "Glucose Monitoring Agent", "action": "thống kê TIR, CV, xu hướng", "ms": 0},
                           {"agent": "Prediction Agent", "action": f"{fc['model']} dự báo {steps} bước", "ms": 0},
                           {"agent": "Rule Agent", "action": f"kiểm tra ngưỡng → {len(alerts)} cảnh báo", "ms": 0}]}

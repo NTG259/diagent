@@ -12,8 +12,8 @@ from fastapi.staticfiles import StaticFiles
 
 from app import config
 from app.agents import coordinator_graph
-from app.agents.explanation_agent import ExplanationAgent
-from app.agents.monitoring_agent import MonitoringAgent
+from app.agents.feature_attribution_agent import FeatureAttributionAgent
+from app.agents.glucose_monitoring_agent import GlucoseMonitoringAgent
 from app.agents.prediction_agent import age_to_brfss_category
 from app.agents.recommendation_agent import get_recommendation_agent, profile_to_state
 from app.kb.graph_store import get_graph_store
@@ -62,7 +62,7 @@ def assess(req: AssessRequest):
 @app.post("/api/forecast")
 def forecast(req: ForecastRequest):
     try:
-        return MonitoringAgent().analyse(req.readings, req.hours, req.steps)
+        return GlucoseMonitoringAgent().analyse(req.readings, req.hours, req.steps)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
 
@@ -73,7 +73,7 @@ def whatif(req: AssessRequest):
     feats = dict(req.features)
     if req.kind == "cdc" and "AgeYears" in feats:
         feats["Age"] = age_to_brfss_category(feats.pop("AgeYears"))
-    return ExplanationAgent().what_if(req.kind, feats, req.measurements or None)
+    return FeatureAttributionAgent().what_if(req.kind, feats, req.measurements or None)
 
 
 @app.post("/api/plan")

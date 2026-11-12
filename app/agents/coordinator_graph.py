@@ -13,8 +13,8 @@ from typing import Annotated, Any, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
-from app.agents import consultant_agent as consultant
-from app.agents.explanation_agent import ExplanationAgent
+from app.agents import explanation_agent as consultant
+from app.agents.feature_attribution_agent import FeatureAttributionAgent
 from app.agents.knowledge_agent import KnowledgeAgent
 from app.agents.profile_extractor import extract_profile, is_risk_request
 from app.agents.prediction_agent import get_prediction_agent
@@ -86,13 +86,13 @@ def rules(state: CoordinatorState):
 def blocked(state: CoordinatorState):
     t0 = time.perf_counter()
     return {"result": consultant.compose_chat("", state["safety"], {}),
-            "trace": _t("Consultant Agent", "trả thông báo an toàn cố định, không truy xuất", t0)}
+            "trace": _t("Explanation Agent", "trả thông báo an toàn cố định, không truy xuất", t0)}
 
 
 def greeting(state: CoordinatorState):
     t0 = time.perf_counter()
     return {"result": {"answer": consultant.GREETING, "sources": [], "facts": []},
-            "trace": _t("Consultant Agent", "trả lời chào hỏi", t0)}
+            "trace": _t("Explanation Agent", "trả lời chào hỏi", t0)}
 
 
 def prediction(state: CoordinatorState):
@@ -104,10 +104,10 @@ def prediction(state: CoordinatorState):
 
 def explanation(state: CoordinatorState):
     t0 = time.perf_counter()
-    e = ExplanationAgent().explain(state["kind"], state["features"])
+    e = FeatureAttributionAgent().explain(state["kind"], state["features"])
     top = e["contributions"][0]["label"] if e["contributions"] else "-"
     w = e["what_if"]
-    return {"explanation": e, "trace": _t("Explanation Agent", f"yếu tố lớn nhất: {top}; what-if "
+    return {"explanation": e, "trace": _t("Feature Attribution Agent", f"yếu tố lớn nhất: {top}; what-if "
                                           f"{w['before']:.2f} → {w['after']:.2f}", t0)}
 
 
@@ -148,7 +148,7 @@ def respond(state: CoordinatorState):
                  explanation=state.get("explanation"))
     else:
         r = consultant.compose_chat(state["question"], state["safety"], state["knowledge"])
-    return {"result": r, "trace": _t("Consultant Agent", "tổng hợp câu trả lời có trích dẫn", t0)}
+    return {"result": r, "trace": _t("Explanation Agent", "tổng hợp câu trả lời có trích dẫn", t0)}
 
 
 def route_after_rules(state: CoordinatorState) -> str:
