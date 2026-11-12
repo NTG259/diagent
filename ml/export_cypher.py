@@ -1,7 +1,7 @@
 """Export the knowledge graph (knowledge/*.json) to a standalone Cypher script.
 
-The generated knowledge/diabetes_kg.cypher can be pasted into Neo4j Browser or run with
-`cypher-shell -f knowledge/diabetes_kg.cypher`. It uses MERGE + constraints, so running it
+The generated knowledge/DB_diabet.cypher can be pasted into Neo4j Browser or run with
+`cypher-shell -f knowledge/DB_diabet.cypher`. It uses MERGE + constraints, so running it
 several times never creates duplicates. JSON stays the single source of truth.
 
 Run: python -m ml.export_cypher
@@ -12,7 +12,7 @@ import json
 
 from app import config
 
-OUT = config.KNOWLEDGE_DIR / "diabetes_kg.cypher"
+OUT = config.KNOWLEDGE_DIR / "DB_diabet.cypher"
 
 SAMPLE_QUERIES = """
 // ---------------------------------------------------------------------------
@@ -32,6 +32,8 @@ SAMPLE_QUERIES = """
 
 def lit(value) -> str:
     """Cypher literal for str / number / list of str (strings escaped)."""
+    if isinstance(value, bool):
+        return "true" if value else "false"
     if isinstance(value, (int, float)):
         return str(value)
     if isinstance(value, list):
@@ -58,7 +60,7 @@ def build_script() -> str:
         "// 2. Tài liệu nguồn",
     ]
     for d in docs:
-        p = {k: d[k] for k in ("title", "topic", "source", "url", "text")}
+        p = {k: d[k] for k in ("title", "topic", "source", "url", "text", "source_type", "reviewed")}
         lines.append(f"MERGE (d:Document {{id: {lit(d['id'])}}}) SET d += {props(p)};")
     lines += ["", "// 3. Thực thể (nhãn chung Entity + nhãn theo loại)"]
     for e in kg["entities"]:

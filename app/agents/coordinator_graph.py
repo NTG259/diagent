@@ -1,23 +1,28 @@
 """Coordinator Agent: LangGraph state machine orchestrating the specialised agents.
 
-chat   : intake -> rules -> (blocked | greeting | knowledge) -> consultant
-assess : intake -> rules -> prediction -> explanation -> knowledge -> recommendation -> consultant
-(chat messages that contain a risk profile are routed to the assess branch)
+chat   : intake -> safety rules -> (blocked | greeting | knowledge) -> explanation -> audit
+assess : intake -> safety rules -> patient data -> DL prediction -> clinical/conflict rules
+         -> feature attribution -> KG/RAG -> recommendation (RL) -> explanation (report) -> audit
+(chat messages that contain a risk profile are routed to the assess branch; invalid patient data
+stops the pipeline and goes straight to the Audit Agent with a structured error result.)
 """
 from __future__ import annotations
 
 import operator
 import re
 import time
+import uuid
 from typing import Annotated, Any, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
-from app.agents import consultant_agent as consultant
-from app.agents.explanation_agent import ExplanationAgent
+from app.agents.audit_agent import AuditAgent, knowledge_version, model_versions, prediction_version, step
+from app.agents.explanation_agent import GREETING, ExplanationAgent
+from app.agents.feature_attribution_agent import FeatureAttributionAgent
 from app.agents.knowledge_agent import KnowledgeAgent
-from app.agents.profile_extractor import extract_profile, is_risk_request
+from app.agents.patient_data_agent import PatientDataAgent
 from app.agents.prediction_agent import get_prediction_agent
+from app.agents.profile_extractor import extract_profile, is_risk_request
 from app.agents.recommendation_agent import get_recommendation_agent, profile_to_state
 from app.agents.rule_agent import RuleAgent
 from app.kb.document_retriever import strip_accents
@@ -26,25 +31,29 @@ GREETING_RE = r"^(xin chao|chao|hello|hi|cam on|thanks?)\b[\s!.?]*$"
 
 
 class CoordinatorState(TypedDict, total=False):
+    request_id: str
     task: str                      # "chat" | "assess"
     question: str
     history: list[dict]
     kind: str                      # dataset for assessment: cdc | pima
     features: dict
     measurements: dict
+    glucose_unit: str
     intent: str
+    status: str                    # ok | invalid
     safety: dict
+    warnings: list[str]
+    errors: list[str]
     prediction: dict
+    conflicts: list[dict]
     knowledge: dict
     plan: dict
-    explanation: dict
+    attribution: dict
     chat_assess: bool
     result: dict
+    audit: dict
     trace: Annotated[list[dict], operator.add]
-
-
-def _t(agent: str, action: str, t0: float) -> list[dict]:
-    return [{"agent": agent, "action": action, "ms": round((time.perf_counter() - t0) * 1000, 1)}]
+    messages: Annotated[list[dict], operator.add]   # structured audit messages, one per node
 
 
 def intake(state: CoordinatorState):
@@ -65,117 +74,169 @@ def intake(state: CoordinatorState):
         intent = "knowledge"
     # follow-up questions: prepend last user turn so retrieval keeps the topic
     hist = [h["content"] for h in state.get("history", []) if h.get("role") == "user"][-1:]
-    if intent == "knowledge" and hist and len(q.split()) <= 6:
-        state_q = f"{hist[0]} {q}"
-    else:
-        state_q = q
+    state_q = f"{hist[0]} {q}" if intent == "knowledge" and hist and len(q.split()) <= 6 else q
     note = (" (hồ sơ trích từ câu chat: " + ", ".join(extra["features"]) + ")") if extra else ""
     return {**extra, "intent": intent, "question": state_q,
-            "trace": _t("Coordinator", f"nhận yêu cầu, ý định = {intent}{note}", t0)}
+            **step(state, "Coordinator", f"nhận yêu cầu, ý định = {intent}{note}", t0, payload={"intent": intent})}
 
 
 def rules(state: CoordinatorState):
+    """Early text-safety check (injection / PII / dosing / emergency). Threshold rules run after prediction."""
     t0 = time.perf_counter()
-    res = RuleAgent().evaluate(state.get("question", ""), state.get("measurements"))
-    d = res.to_dict()
+    d = RuleAgent().evaluate(state.get("question", ""), None if state["task"] == "assess" else state.get("measurements")).to_dict()
     msg = "cho phép" if d["allowed"] else f"chặn ({d['category']})"
-    return {"safety": d, "trace": _t("Rule Agent", f"{msg}; {len(d['flags'])} cờ lâm sàng"
-                                     + ("; KHẨN CẤP" if d["urgent"] else ""), t0)}
+    return {"safety": d, **step(state, "Rule Agent", f"{msg}; {len(d['flags'])} cờ lâm sàng" + ("; KHẨN CẤP" if d["urgent"] else ""),
+                                t0, status="ok" if d["allowed"] else "blocked",
+                                payload={"allowed": d["allowed"], "category": d["category"]})}
 
 
 def blocked(state: CoordinatorState):
     t0 = time.perf_counter()
-    return {"result": consultant.compose_chat("", state["safety"], {}),
-            "trace": _t("Consultant Agent", "trả thông báo an toàn cố định, không truy xuất", t0)}
+    return {"result": ExplanationAgent().compose_chat("", state["safety"], {}),
+            **step(state, "Explanation Agent", "trả thông báo an toàn cố định, không truy xuất", t0, status="blocked")}
 
 
 def greeting(state: CoordinatorState):
     t0 = time.perf_counter()
-    return {"result": {"answer": consultant.GREETING, "sources": [], "facts": []},
-            "trace": _t("Consultant Agent", "trả lời chào hỏi", t0)}
+    return {"result": {"answer": GREETING, "sources": [], "facts": []},
+            **step(state, "Explanation Agent", "trả lời chào hỏi", t0)}
+
+
+def patient_data(state: CoordinatorState):
+    t0 = time.perf_counter()
+    r = PatientDataAgent().process(state["kind"], state.get("features", {}), state.get("measurements"),
+                                   state.get("glucose_unit", "mg/dL"), allow_missing=state.get("chat_assess", False))
+    base = {"status": r["status"], "warnings": r["warnings"], "errors": r["errors"]}
+    summary = f"{r['status']}; {len(r['warnings'])} cảnh báo, {len(r['errors'])} lỗi"
+    payload = {"status": r["status"], "n_features": len(r["features"]), "warnings": len(r["warnings"]), "errors": r["errors"]}
+    if r["status"] == "invalid":
+        res = {"status": "invalid", "errors": r["errors"], "warnings": r["warnings"],
+               "message": "Dữ liệu đầu vào không hợp lệ: " + "; ".join(r["errors"])}
+        return {**base, "result": res, **step(state, "Patient Data Agent", summary + " → dừng pipeline", t0, "error", payload)}
+    return {**base, "features": r["features"], "measurements": r["measurements"],
+            **step(state, "Patient Data Agent", summary, t0, payload=payload)}
 
 
 def prediction(state: CoordinatorState):
     t0 = time.perf_counter()
-    p = get_prediction_agent().predict_risk(state["kind"], state["features"],
-                                            allow_missing=state.get("chat_assess", False))
-    return {"prediction": p, "trace": _t("Prediction Agent", f"{p['model']} → p = {p['probability']:.3f}", t0)}
+    p = get_prediction_agent().predict_risk(state["kind"], state["features"], allow_missing=state.get("chat_assess", False))
+    return {"prediction": p, **step(state, "Prediction Agent", f"{p['model']} → p = {p['probability']:.3f}", t0,
+                                    payload={"probability": p["probability"], "risk_level": p["risk_level"]},
+                                    version=prediction_version(p))}
 
 
-def explanation(state: CoordinatorState):
+def clinical_rules(state: CoordinatorState):
+    """Threshold flags + conflict flags (model vs labs, near-threshold) for human review."""
     t0 = time.perf_counter()
-    e = ExplanationAgent().explain(state["kind"], state["features"])
+    res, conflicts = RuleAgent().review_prediction(state.get("question", ""), state.get("measurements"), state["prediction"])
+    safety = {**state["safety"], "flags": res.flags, "urgent": state["safety"]["urgent"] or res.urgent}
+    txt = f"{len(res.flags)} cờ ngưỡng, {len(conflicts)} cờ mâu thuẫn" + ("; CẦN CHUYÊN GIA XEM XÉT" if conflicts else "")
+    return {"safety": safety, "conflicts": conflicts,
+            **step(state, "Rule Agent", txt, t0, payload={"flags": [f["rule"] for f in res.flags],
+                                                          "conflicts": [c["rule"] for c in conflicts]})}
+
+
+def attribution(state: CoordinatorState):
+    t0 = time.perf_counter()
+    e = FeatureAttributionAgent().explain(state["kind"], state["features"])
     top = e["contributions"][0]["label"] if e["contributions"] else "-"
     w = e["what_if"]
-    return {"explanation": e, "trace": _t("Explanation Agent", f"yếu tố lớn nhất: {top}; what-if "
-                                          f"{w['before']:.2f} → {w['after']:.2f}", t0)}
+    return {"attribution": e, **step(state, "Feature Attribution Agent", f"yếu tố lớn nhất: {top}; what-if "
+                                     f"{w['before']:.2f} → {w['after']:.2f}", t0, payload={"top": top},
+                                     version=prediction_version(state["prediction"]))}
+
+
+def assessment_query_terms(state: CoordinatorState) -> str:
+    """Retrieval query built from risk factors of the assessed person."""
+    f = state.get("features", {})
+    terms = ["nguy cơ đái tháo đường típ 2", "phòng ngừa thay đổi lối sống"]
+    if f.get("BMI", 0) >= 23:
+        terms.append("thừa cân béo phì giảm cân")
+    if f.get("HighBP"):
+        terms.append("tăng huyết áp")
+    if f.get("PhysActivity") == 0:
+        terms.append("ít vận động")
+    if f.get("Glucose") or (state.get("measurements") or {}).get("glucose_fasting"):
+        terms.append("glucose lúc đói tiền đái tháo đường")
+    return " ".join(terms)
 
 
 def knowledge(state: CoordinatorState):
     t0 = time.perf_counter()
-    extra = ""
-    if state["task"] == "assess":  # build a retrieval query from risk factors
-        f = state.get("features", {})
-        terms = ["nguy cơ đái tháo đường típ 2", "phòng ngừa thay đổi lối sống"]
-        if f.get("BMI", 0) >= 23:
-            terms.append("thừa cân béo phì giảm cân")
-        if f.get("HighBP"):
-            terms.append("tăng huyết áp")
-        if f.get("PhysActivity") == 0:
-            terms.append("ít vận động")
-        if f.get("Glucose") or (state.get("measurements") or {}).get("glucose_fasting"):
-            terms.append("glucose lúc đói tiền đái tháo đường")
-        extra = " ".join(terms)
+    extra = assessment_query_terms(state) if state["task"] == "assess" else ""
     k = KnowledgeAgent().retrieve(state.get("question", ""), extra)
-    return {"knowledge": k, "trace": _t("Knowledge Agent", f"{len(k['entities'])} thực thể KG, {len(k['facts'])} quan hệ, "
-                                        f"{len(k['documents'])} tài liệu ({k['graph_backend']})", t0)}
+    return {"knowledge": k, **step(state, "Knowledge Agent", f"{len(k['entities'])} thực thể KG, {len(k['facts'])} quan hệ, "
+                                   f"{len(k['documents'])} tài liệu ({k['graph_backend']})", t0,
+                                   payload={"entities": k["entities"][:5], "backend": k["graph_backend"]},
+                                   evidence=[d["id"] for d in k["documents"]], version=knowledge_version())}
 
 
 def recommendation(state: CoordinatorState):
     t0 = time.perf_counter()
     profile = {**state.get("features", {}), **(state.get("measurements") or {})}
-    st = profile_to_state(profile, state["prediction"]["probability"])
-    plan = get_recommendation_agent().plan(st)
-    return {"plan": plan, "trace": _t("Recommendation Agent", f"DQN lập kế hoạch {len(plan['steps'])} tháng", t0)}
+    plan = get_recommendation_agent().plan(profile_to_state(profile, state["prediction"]["probability"]))
+    return {"plan": plan, **step(state, "Recommendation Agent", f"DQN lập kế hoạch {len(plan['steps'])} tháng", t0,
+                                 payload={"months": len(plan["steps"]), "simulation_only": True},
+                                 version=f"dqn@rl_dqn:{model_versions().get('rl_dqn.pt')}")}
 
 
-def respond(state: CoordinatorState):
+def explain(state: CoordinatorState):
     t0 = time.perf_counter()
+    agent = ExplanationAgent()
     if state["task"] == "assess":
-        r = consultant.compose_assessment(state["safety"], state["prediction"], state["knowledge"], state["plan"],
-                                          state.get("explanation"))
+        r = agent.compose_assessment(state["safety"], state["prediction"], state["knowledge"], state["plan"],
+                                     state.get("attribution"), state.get("conflicts"), state.get("warnings"))
         r.update(prediction=state["prediction"], plan=state["plan"], flags=state["safety"]["flags"],
-                 explanation=state.get("explanation"))
+                 conflicts=state.get("conflicts", []), warnings=state.get("warnings", []),
+                 explanation=state.get("attribution"), human_review=r["report"]["human_review"])
     else:
-        r = consultant.compose_chat(state["question"], state["safety"], state["knowledge"])
-    return {"result": r, "trace": _t("Consultant Agent", "tổng hợp câu trả lời có trích dẫn", t0)}
+        r = agent.compose_chat(state["question"], state["safety"], state["knowledge"])
+    return {"result": r, **step(state, "Explanation Agent", "tổng hợp báo cáo hỗ trợ quyết định có trích dẫn", t0,
+                                payload={"sources": len(r.get("sources", []))}, evidence=[s["id"] for s in r.get("sources", [])])}
+
+
+def audit(state: CoordinatorState):
+    t0 = time.perf_counter()
+    own = step(state, "Audit Agent", "ghi bản ghi kiểm toán", t0, payload={"messages": len(state.get("messages", [])) + 1})
+    agent = AuditAgent()
+    record = agent.build_record(state, own["messages"][0])
+    agent.write(record)
+    return {"audit": {"request_id": record["request_id"]}, **own}
 
 
 def route_after_rules(state: CoordinatorState) -> str:
     if not state["safety"]["allowed"]:
         return "blocked"
-    return {"assess": "prediction", "greeting": "greeting"}.get(state["intent"], "knowledge")
+    return {"assess": "patient_data", "greeting": "greeting"}.get(state["intent"], "knowledge")
+
+
+def route_after_patient(state: CoordinatorState) -> str:
+    return "audit" if state["status"] == "invalid" else "prediction"
 
 
 def route_after_knowledge(state: CoordinatorState) -> str:
-    return "recommendation" if state["task"] == "assess" else "consultant"
+    return "recommendation" if state["task"] == "assess" else "explain"
 
 
 def build_graph():
     g = StateGraph(CoordinatorState)
     for name, fn in [("intake", intake), ("rules", rules), ("blocked", blocked), ("greeting", greeting),
-                     ("prediction", prediction), ("explanation", explanation), ("knowledge", knowledge),
-                     ("recommendation", recommendation), ("consultant", respond)]:
+                     ("patient_data", patient_data), ("prediction", prediction), ("clinical_rules", clinical_rules),
+                     ("attribution", attribution), ("knowledge", knowledge), ("recommendation", recommendation),
+                     ("explain", explain), ("audit", audit)]:
         g.add_node(name, fn)
     g.add_edge(START, "intake")
     g.add_edge("intake", "rules")
-    g.add_conditional_edges("rules", route_after_rules, ["blocked", "greeting", "prediction", "knowledge"])
-    g.add_edge("prediction", "explanation")
-    g.add_edge("explanation", "knowledge")
-    g.add_conditional_edges("knowledge", route_after_knowledge, ["recommendation", "consultant"])
-    g.add_edge("recommendation", "consultant")
-    for end in ("blocked", "greeting", "consultant"):
-        g.add_edge(end, END)
+    g.add_conditional_edges("rules", route_after_rules, ["blocked", "greeting", "patient_data", "knowledge"])
+    g.add_conditional_edges("patient_data", route_after_patient, ["prediction", "audit"])
+    g.add_edge("prediction", "clinical_rules")
+    g.add_edge("clinical_rules", "attribution")
+    g.add_edge("attribution", "knowledge")
+    g.add_conditional_edges("knowledge", route_after_knowledge, ["recommendation", "explain"])
+    g.add_edge("recommendation", "explain")
+    for node in ("blocked", "greeting", "explain"):
+        g.add_edge(node, "audit")
+    g.add_edge("audit", END)
     return g.compile()
 
 
@@ -183,5 +244,14 @@ COORDINATOR = build_graph()
 
 
 def run(state: dict[str, Any]) -> dict:
-    out = COORDINATOR.invoke({**state, "trace": []})
-    return {**out["result"], "trace": out["trace"]}
+    """Run one request. Always returns a request_id; unexpected failures are audited and re-raised."""
+    rid = str(uuid.uuid4())
+    try:
+        out = COORDINATOR.invoke({**state, "request_id": rid, "trace": [], "messages": []})
+    except Exception as exc:  # noqa: BLE001 - record any failure, then let the API layer map it
+        AuditAgent().write({"request_id": rid, "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime()),
+                            "task": state.get("task"), "status": "error",
+                            "errors": [f"{exc.__class__.__name__}: {exc}"], "messages": []})
+        exc.request_id = rid
+        raise
+    return {**out["result"], "request_id": rid, "trace": out["trace"]}

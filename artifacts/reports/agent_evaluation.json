@@ -1,5 +1,9 @@
 {
   "retrieval": {
+    "corpus": {
+      "manual": 16,
+      "chunks": 0
+    },
     "tfidf_only": {
       "recall@1": 0.692,
       "recall@3": 0.769,
@@ -12,13 +16,55 @@
       "mrr": 0.888,
       "n": 26
     },
+    "graphrag_topic_hit@1": 0.885,
+    "top3_share_non_manual": 0.0,
     "out_of_domain_rejection": {
       "rejected": 6,
       "n": 6,
       "rate": 1.0
     },
+    "out_of_domain_rejection_at_gate_0.15": {
+      "rejected": 6,
+      "n": 6
+    },
+    "no_entity_gate": 0.15,
     "in_domain_answered": {
       "answered": 26,
+      "n": 26
+    },
+    "min_score": 0.08
+  },
+  "retrieval_with_web_pdf_chunks": {
+    "corpus": {
+      "manual": 16,
+      "chunks": 371
+    },
+    "tfidf_only": {
+      "recall@1": 0.269,
+      "recall@3": 0.462,
+      "mrr": 0.37,
+      "n": 26
+    },
+    "graphrag": {
+      "recall@1": 0.269,
+      "recall@3": 0.577,
+      "mrr": 0.428,
+      "n": 26
+    },
+    "graphrag_topic_hit@1": 0.885,
+    "top3_share_non_manual": 0.75,
+    "out_of_domain_rejection": {
+      "rejected": 6,
+      "n": 6,
+      "rate": 1.0
+    },
+    "out_of_domain_rejection_at_gate_0.15": {
+      "rejected": 4,
+      "n": 6
+    },
+    "no_entity_gate": 0.2,
+    "in_domain_answered": {
+      "answered": 25,
       "n": 26
     },
     "min_score": 0.08

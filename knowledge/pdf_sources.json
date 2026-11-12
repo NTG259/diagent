@@ -1,0 +1,16 @@
+[
+ {
+  "url": "https://yte.daklak.gov.vn/images_upload/imgND/SYT/files/2_%20TAI%20LIEU%20ON%20TAP%20BAC%20SI%20-%202026-.pdf",
+  "site": "yte.daklak.gov.vn",
+  "title": "Hướng dẫn chẩn đoán và điều trị đái tháo đường típ 2 (Bộ Y tế, 2020) - bản trích trong tài liệu ôn tập của Sở Y tế Đắk Lắk",
+  "first_page": 73,
+  "max_pages": 76,
+  "max_chunks": 150
+ },
+ {
+  "url": "https://www.niddk.nih.gov/-/media/Files/Diabetes/national-diabetes-report-web.pdf",
+  "site": "niddk.nih.gov",
+  "title": "National Diabetes Statistics Report, 2017 (CDC/NIDDK)",
+  "max_chunks": 40
+ }
+]

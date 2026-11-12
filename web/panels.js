@@ -47,7 +47,7 @@ $("#btn-assess").addEventListener("click", async () => {
     const r = await api("/api/assess", { kind, features: readForm($("#form-" + kind)), measurements });
     const p = r.prediction;
     $("#risk-gauge").innerHTML = `<div class="gauge"><b>${(p.probability * 100).toFixed(1)}%</b><div class="bar"><div class="mark" style="left:${p.probability * 100}%"></div></div><span>${p.risk_level}</span></div>`;
-    $("#assess-out").innerHTML = md(r.answer);
+    $("#assess-out").innerHTML = md(r.answer) + `<p class="muted">request_id: <a href="/api/audit/${r.request_id}" target="_blank" rel="noopener">${r.request_id}</a></p>`;
     renderTrace($("#trace-assess"), r.trace);
     const s = r.plan.steps;
     planChart?.destroy();

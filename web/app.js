@@ -3,7 +3,7 @@ const $ = (s) => document.querySelector(s);
 const api = async (path, body) => {
   const r = await fetch(path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
   const data = await r.json();
-  if (!r.ok) throw new Error(typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail));
+  if (!r.ok) throw new Error(typeof data.detail === "string" ? data.detail : data.detail?.errors ? data.detail.errors.join("; ") : JSON.stringify(data.detail));
   return data;
 };
 
@@ -64,4 +64,4 @@ async function ask(q) {
 }
 $("#chat-form").addEventListener("submit", (e) => { e.preventDefault(); const q = $("#q").value.trim(); if (q.length > 1) { $("#q").value = ""; ask(q); } });
 document.querySelectorAll(".suggest button").forEach((b) => b.addEventListener("click", () => ask(b.textContent)));
-addMsg("bot", md("Xin chào! Tôi là **DiaAgent**. Câu hỏi của bạn sẽ đi qua Rule Agent → Knowledge Agent (Neo4j + RAG) → Consultant Agent. Hãy thử một câu hỏi gợi ý bên dưới."));
+addMsg("bot", md("Xin chào! Tôi là **DiaAgent**. Câu hỏi của bạn sẽ đi qua Rule Agent → Knowledge Agent (Neo4j + RAG) → Explanation Agent → Audit Agent. Hãy thử một câu hỏi gợi ý bên dưới."));

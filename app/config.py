@@ -8,6 +8,13 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 KNOWLEDGE_DIR = PROJECT_ROOT / "knowledge"
 MODELS_DIR = PROJECT_ROOT / "artifacts" / "models"
 REPORTS_DIR = PROJECT_ROOT / "artifacts" / "reports"
+AUDIT_DIR = Path(os.getenv("AUDIT_DIR", PROJECT_ROOT / "artifacts" / "audit"))  # one JSONL file per day
+# Raw datasets live outside the repo; scraped knowledge chunks (copyrighted text) go next to them, never in git
+DATA_DIR = Path(os.getenv("DATA_DIR", PROJECT_ROOT.parent / "data" / "raw"))
+KB_DIR = Path(os.getenv("KB_DIR", DATA_DIR.parent / "kb"))
+CHUNKS_PATH = KB_DIR / "chunks.jsonl"
+# "1": merge web/PDF chunks (if the file exists) into retrieval; "0": manual documents only
+USE_WEB_CHUNKS = os.getenv("USE_WEB_CHUNKS", "1") == "1"
 
 NEO4J_URI = os.getenv("NEO4J_URI", "bolt://localhost:7687")
 NEO4J_USER = os.getenv("NEO4J_USER", "neo4j")
