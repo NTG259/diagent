@@ -8,7 +8,7 @@ from ml.export_cypher import build_script, lit
 def test_literal_escaping():
     assert lit('a "b" \\ c') == '"a \\"b\\" \\\\ c"'
     assert lit(["x", "y"]) == '["x", "y"]'
-    assert lit(3) == "3"
+    assert lit(3) == "3" and lit(True) == "true"
 
 
 def test_script_covers_whole_graph():

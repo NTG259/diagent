@@ -32,6 +32,8 @@ SAMPLE_QUERIES = """
 
 def lit(value) -> str:
     """Cypher literal for str / number / list of str (strings escaped)."""
+    if isinstance(value, bool):
+        return "true" if value else "false"
     if isinstance(value, (int, float)):
         return str(value)
     if isinstance(value, list):
@@ -58,7 +60,7 @@ def build_script() -> str:
         "// 2. Tài liệu nguồn",
     ]
     for d in docs:
-        p = {k: d[k] for k in ("title", "topic", "source", "url", "text")}
+        p = {k: d[k] for k in ("title", "topic", "source", "url", "text", "source_type", "reviewed")}
         lines.append(f"MERGE (d:Document {{id: {lit(d['id'])}}}) SET d += {props(p)};")
     lines += ["", "// 3. Thực thể (nhãn chung Entity + nhãn theo loại)"]
     for e in kg["entities"]:
