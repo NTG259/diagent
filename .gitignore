@@ -28,3 +28,4 @@ artifacts/figures/experiments/
 .idea/
 .DS_Store
 Thumbs.db
+artifacts/audit/
