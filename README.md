@@ -73,6 +73,9 @@ hoặc mâu thuẫn được gắn cờ **cần chuyên gia y tế xem xét**.
   User-Agent `DiaAgent-edu-crawler`, trễ 1–2 s, chỉ HTTPS, chỉ theo chuyển hướng cùng host, giới hạn dung lượng. Văn bản được làm sạch,
   cắt chunk ~800–1200 ký tự theo đoạn, loại trùng theo hash, lưu vào `<DATA_DIR>/../kb/chunks.jsonl`
   (**ngoài repo**, không commit vì bản quyền), `reviewed: false`. Chạy lại là idempotent; nguồn lỗi giữ nguyên dữ liệu cũ.
+  File gốc (HTML/PDF đúng như tải về) được lưu ở `<DATA_DIR>/../kb/raw/<site>/<hash>-<slug>.html|.pdf`, kèm
+  `raw/manifest.json` (URL, URL cuối, kích thước, SHA-256, thời điểm tải) để đối chiếu chunk với bản gốc theo `url`.
+  `--raw-only` chỉ tải lại file gốc (không đụng `chunks.jsonl`), `--no-raw` bỏ qua việc lưu file gốc.
   Đặt `USE_WEB_CHUNKS=0` để chỉ dùng tài liệu thủ công. Nạp Neo4j (`ml.build_knowledge_graph`) sẽ thêm `(:Chunk)-[:MENTIONS]->(:Entity)` nếu có chunk.
 - Một số site (Long Châu, Tâm Anh, WHO) trả HTTP 403 cho crawler lịch sự nên không có trong danh sách; các PDF WHO iris trả trang HTML.
 
@@ -135,7 +138,8 @@ File dùng `MERGE` + ràng buộc duy nhất nên chạy lại không tạo trù
 python -m ml.train_classifiers              # MLP / CNN-1D / Logistic Regression
 python -m ml.train_glucose_forecaster       # RNN / LSTM / GRU
 python -m ml.train_rl_agent                 # DQN, 3 seed
-python -m ml.ingest_knowledge               # tải web + PDF -> chunks.jsonl (ngoài repo)
+python -m ml.ingest_knowledge               # tải web + PDF -> chunks.jsonl + raw/ (file gốc), ngoài repo
+python -m ml.ingest_knowledge --raw-only    # chỉ tải file gốc HTML/PDF vào kb/raw/
 python -m ml.evaluate_agents                # đánh giá truy hồi (có/không chunk) + luật an toàn
 ```
 

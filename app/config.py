@@ -13,6 +13,7 @@ AUDIT_DIR = Path(os.getenv("AUDIT_DIR", PROJECT_ROOT / "artifacts" / "audit"))  
 DATA_DIR = Path(os.getenv("DATA_DIR", PROJECT_ROOT.parent / "data" / "raw"))
 KB_DIR = Path(os.getenv("KB_DIR", DATA_DIR.parent / "kb"))
 CHUNKS_PATH = KB_DIR / "chunks.jsonl"
+RAW_DIR = KB_DIR / "raw"  # original HTML/PDF files of the ingested sources + manifest.json
 # "1": merge web/PDF chunks (if the file exists) into retrieval; "0": manual documents only
 USE_WEB_CHUNKS = os.getenv("USE_WEB_CHUNKS", "1") == "1"
 
