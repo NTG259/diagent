@@ -8,6 +8,7 @@ from ml import ingest_knowledge
 from ml.kb_ingest.chunk_store import (MAX_CHARS, build_chunks, chunk_paragraphs, content_hash, load_chunks,
                                       merge_source, save_chunks)
 from ml.kb_ingest.polite_fetcher import FetchError, PoliteFetcher
+from ml.kb_ingest.raw_archive import RawArchive, slugify
 from ml.kb_ingest.text_extractors import extract_html, extract_pdf
 
 HTML = """<html><head><title>Site | Tiểu đường</title><meta property="og:title" content="Tiểu đường là gì"></head>
@@ -189,3 +190,37 @@ def test_run_ingests_and_failures_keep_old_data(tmp_path, monkeypatch):
     # third run: same content again -> byte-identical file (idempotent)
     ingest_knowledge.run(["web"], fetcher=fetcher(site({"/ok": article.encode()})))
     assert (kb / "chunks.jsonl").read_bytes() == first
+
+
+# ------------------------------------------------------------ raw archive
+def test_slugify_is_readable_ascii():
+    assert slugify("https://www.vinmec.com/vie/bai-viet/benh-tieu-duong-la-gi-vi") == "benh-tieu-duong-la-gi-vi"
+    assert slugify("https://x.vn/files/2_%20T%C3%80I%20LI%E1%BB%86U%20%C4%90%C3%94NG.pdf") == "2-tai-lieu-dong"
+    assert slugify("https://x.vn/") == "x-vn"
+
+
+def test_raw_archive_saves_original_and_manifest(tmp_path, monkeypatch):
+    kb_dir = tmp_path / "knowledge"
+    kb_dir.mkdir()
+    ok_url = "https://x.vn/bai-viet/tieu-duong"
+    (kb_dir / "web_sources.json").write_text(json.dumps([{"url": ok_url, "site": "x.vn", "title": "T"}]))
+    monkeypatch.setattr(ingest_knowledge.config, "KNOWLEDGE_DIR", kb_dir)
+    monkeypatch.setattr(ingest_knowledge.config, "CHUNKS_PATH", tmp_path / "kb" / "chunks.jsonl")
+    article = ("<html><body><article>" + "".join(f"<p>Đoạn {i}: glucose máu tăng cao kéo dài gây biến chứng mạch máu.</p>"
+                                                 for i in range(14)) + "</article></body></html>").encode()
+    archive = RawArchive(tmp_path / "kb" / "raw")
+    # raw-only: original saved, chunk store not written
+    rep = ingest_knowledge.run(["web"], fetcher=fetcher(site({"/bai-viet/tieu-duong": article})), archive=archive,
+                               raw_only=True)
+    entry = json.loads(archive.manifest_path.read_text(encoding="utf-8"))[0]
+    assert rep["ok"][0]["file"] == entry["file"] and entry["file"].startswith("x.vn/") and entry["file"].endswith(".html")
+    assert (archive.root / entry["file"]).read_bytes() == article and entry["bytes"] == len(article)
+    assert not (tmp_path / "kb" / "chunks.jsonl").exists()
+    # normal run with archive: chunks written and manifest still one entry per URL (re-fetch overwrites)
+    ingest_knowledge.run(["web"], fetcher=fetcher(site({"/bai-viet/tieu-duong": article})), archive=archive)
+    assert load_chunks(tmp_path / "kb" / "chunks.jsonl") and len(RawArchive(archive.root).entries) == 1
+
+
+def test_raw_only_requires_archive():
+    with pytest.raises(ValueError):
+        ingest_knowledge.run(["web"], raw_only=True)
