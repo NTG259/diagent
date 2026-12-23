@@ -1,0 +1,124 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource/anton/vietnamese-400.css";
+@import "@fontsource/anton/latin-ext-400.css";
+@import "@fontsource/anton/latin-400.css";
+@import "@fontsource/be-vietnam-pro/vietnamese-400.css";
+@import "@fontsource/be-vietnam-pro/vietnamese-500.css";
+@import "@fontsource/be-vietnam-pro/vietnamese-600.css";
+@import "@fontsource/be-vietnam-pro/latin-ext-400.css";
+@import "@fontsource/be-vietnam-pro/latin-ext-500.css";
+@import "@fontsource/be-vietnam-pro/latin-ext-600.css";
+@import "@fontsource/be-vietnam-pro/latin-400.css";
+@import "@fontsource/be-vietnam-pro/latin-500.css";
+@import "@fontsource/be-vietnam-pro/latin-600.css";
+
+@custom-variant dark (&:is(.dark *));
+
+
+@theme inline {
+    --font-heading: 'Anton', 'Be Vietnam Pro', sans-serif;
+    --font-sans: 'Be Vietnam Pro', sans-serif;
+    --color-sidebar-ring: var(--sidebar-ring);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar: var(--sidebar);
+    --color-chart-5: var(--chart-5);
+    --color-chart-4: var(--chart-4);
+    --color-chart-3: var(--chart-3);
+    --color-chart-2: var(--chart-2);
+    --color-chart-1: var(--chart-1);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive: var(--destructive);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+    /* Dong Son theme: deep red ink on cream paper */
+    --background: oklch(0.925 0.028 80);
+    --foreground: oklch(0.3 0.1 27);
+    --card: oklch(0.955 0.022 82);
+    --card-foreground: oklch(0.3 0.1 27);
+    --popover: oklch(0.965 0.02 82);
+    --popover-foreground: oklch(0.3 0.1 27);
+    --primary: oklch(0.38 0.165 27);
+    --primary-foreground: oklch(0.96 0.025 82);
+    --secondary: oklch(0.89 0.035 70);
+    --secondary-foreground: oklch(0.33 0.12 27);
+    --muted: oklch(0.9 0.03 78);
+    --muted-foreground: oklch(0.45 0.08 27);
+    --accent: oklch(0.88 0.05 55);
+    --accent-foreground: oklch(0.33 0.14 27);
+    --destructive: oklch(0.58 0.21 30);
+    --border: oklch(0.8 0.06 40);
+    --input: oklch(0.78 0.06 40);
+    --ring: oklch(0.45 0.16 27);
+    --chart-1: oklch(0.38 0.165 27);
+    --chart-2: oklch(0.55 0.17 30);
+    --chart-3: oklch(0.7 0.13 70);
+    --chart-4: oklch(0.5 0.08 150);
+    --chart-5: oklch(0.3 0.04 50);
+    --radius: 0.375rem;
+    --sidebar: oklch(0.38 0.165 27);
+    --sidebar-foreground: oklch(0.95 0.03 82);
+    --sidebar-primary: oklch(0.95 0.03 82);
+    --sidebar-primary-foreground: oklch(0.38 0.165 27);
+    --sidebar-accent: oklch(0.45 0.16 27);
+    --sidebar-accent-foreground: oklch(0.95 0.03 82);
+    --sidebar-border: oklch(0.5 0.14 27);
+    --sidebar-ring: oklch(0.8 0.06 40);
+}
+
+/* Cream paper grain */
+body {
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .45  0 0 0 0 .3  0 0 0 0 .2  0 0 0 .22 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+/* Dong Son border band: triangles over circles between double rules */
+.dongson-band {
+    height: 30px;
+    background-repeat: repeat-x;
+    background-size: 26px 30px;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='26' height='30'><g fill='%238a1111' stroke='%238a1111'><rect y='0' width='26' height='2' stroke='none'/><polygon points='0,2 26,2 13,14' stroke='none'/><rect y='17' width='26' height='1.5' stroke='none'/><circle cx='13' cy='23' r='3' fill='none' stroke-width='1.5'/><rect y='28' width='26' height='2' stroke='none'/></g></svg>");
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+    }
+  body {
+    @apply bg-background text-foreground;
+    }
+  h1, h2, h3 { @apply font-heading uppercase tracking-wide; }
+  html {
+    color-scheme: light;
+    @apply font-sans;
+    }
+}

@@ -1,86 +1,14 @@
 <!doctype html>
 <html lang="vi">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>DiaAgent – Hệ đa agent tư vấn đái tháo đường</title>
-  <link rel="stylesheet" href="/static/styles.css">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
-  <script src="https://unpkg.com/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
-</head>
-<body>
-<header class="top">
-  <div class="brand"><span class="logo">◎</span><div><b>DiaAgent</b><small>Hệ đa agent hỗ trợ tư vấn đái tháo đường</small></div></div>
-  <nav id="tabs">
-    <button data-tab="chat" class="active">Tư vấn</button>
-    <button data-tab="assess">Đánh giá nguy cơ</button>
-    <button data-tab="forecast">Dự báo đường huyết</button>
-    <button data-tab="graph">Đồ thị tri thức</button>
-    <button data-tab="models">Mô hình</button>
-  </nav>
-  <span id="health" class="pill">đang kiểm tra…</span>
-</header>
-
-<main>
-  <section id="tab-chat" class="tab active">
-    <div class="grid2">
-      <div class="card chat">
-        <h2>Hỏi đáp kiến thức có trích dẫn</h2>
-        <div id="messages"></div>
-        <div class="suggest">
-          <button>Triệu chứng của bệnh tiểu đường là gì?</button>
-          <button>Đường huyết lúc đói 130 mg/dL có sao không?</button>
-          <button>Người tiểu đường nên ăn gì?</button>
-          <button>Tôi có nên tăng liều metformin không?</button>
-          <button>Xử trí hạ đường huyết thế nào?</button>
-        </div>
-        <form id="chat-form"><input id="q" placeholder="Nhập câu hỏi về đái tháo đường…" autocomplete="off"><button>Gửi</button></form>
-      </div>
-      <aside class="card"><h3>Trace các agent</h3><ol id="trace" class="trace"></ol>
-        <h3>Nguồn tham khảo</h3><ol id="sources" class="sources"></ol></aside>
-    </div>
-  </section>
-
-  <section id="tab-assess" class="tab">
-    <div class="grid2">
-      <div class="card">
-        <h2>Đánh giá nguy cơ (đa agent)</h2>
-        <div class="seg"><label><input type="radio" name="kind" value="cdc" checked> Lối sống (CDC BRFSS)</label>
-          <label><input type="radio" name="kind" value="pima"> Chỉ số lâm sàng (Pima)</label></div>
-        <form id="form-cdc" class="form"></form>
-        <form id="form-pima" class="form hidden"></form>
-        <fieldset class="opt"><legend>Xét nghiệm (không bắt buộc)</legend>
-          <label>Glucose lúc đói (mg/dL)<input id="m-fpg" type="number" step="1"></label>
-          <label>HbA1c (%)<input id="m-a1c" type="number" step="0.1"></label></fieldset>
-        <button id="btn-assess" class="primary">Phân tích bằng hệ đa agent</button>
-      </div>
-      <div class="card"><h2>Kết quả</h2><div id="risk-gauge"></div><div id="assess-out" class="answer muted">Chưa có kết quả.</div>
-        <canvas id="plan-chart" height="160"></canvas><h3>Trace</h3><ol id="trace-assess" class="trace"></ol></div>
-    </div>
-  </section>
-
-  <section id="tab-forecast" class="tab">
-    <div class="card">
-      <h2>Dự báo đường huyết lần đo tiếp theo (LSTM/GRU)</h2>
-      <p class="muted">Nhập ít nhất 8 lần đo gần nhất (mg/dL), cách nhau bởi dấu phẩy. Khoảng cách mặc định 6 giờ.</p>
-      <div class="row"><input id="readings" value="142, 168, 131, 155, 178, 149, 160, 183, 152, 171"><button id="btn-forecast" class="primary">Dự báo</button></div>
-      <canvas id="forecast-chart" height="110"></canvas>
-      <div id="forecast-out" class="muted"></div>
-    </div>
-  </section>
-
-  <section id="tab-graph" class="tab">
-    <div class="card">
-      <h2>Đồ thị tri thức đái tháo đường</h2>
-      <div class="row"><select id="entity"></select><button id="btn-graph" class="primary">Xem lân cận</button><button id="btn-graph-all">Toàn bộ đồ thị</button><span id="graph-info" class="muted"></span></div>
-      <div id="network"></div>
-    </div>
-  </section>
-
-  <section id="tab-models" class="tab"><div class="card"><h2>Đánh giá mô hình (từ artifacts/reports)</h2><div id="metrics"></div></div></section>
-</main>
-<footer>Nguyên mẫu học thuật – không thay thế chẩn đoán hay chỉ định của bác sĩ.</footer>
-<script src="/static/app.js"></script>
-<script src="/static/panels.js"></script>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/static/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PTIT-DIA-AGENT– Hệ đa agent tư vấn đái tháo đường</title>
+    <script type="module" crossorigin src="/static/assets/index-DXuDjMgd.js"></script>
+    <link rel="stylesheet" crossorigin href="/static/assets/index-B4KNCWom.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
 </html>
