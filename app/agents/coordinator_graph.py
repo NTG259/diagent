@@ -3,6 +3,7 @@
 chat   : intake -> safety rules -> (blocked | greeting | knowledge) -> explanation -> audit
 assess : intake -> safety rules -> patient data -> DL prediction -> clinical/conflict rules
          -> feature attribution -> KG/RAG -> recommendation (RL) -> explanation (report) -> audit
+forecast | whatif | plan : intake -> the agent concerned -> audit (no free text, so no text-safety step)
 (chat messages that contain a risk profile are routed to the assess branch; invalid patient data
 stops the pipeline and goes straight to the Audit Agent with a structured error result.)
 """
@@ -19,12 +20,13 @@ from langgraph.graph import END, START, StateGraph
 from app.agents.audit_agent import AuditAgent, knowledge_version, model_versions, prediction_version, step
 from app.agents.explanation_agent import GREETING, ExplanationAgent
 from app.agents.feature_attribution_agent import FeatureAttributionAgent
+from app.agents.glucose_monitoring_agent import GlucoseMonitoringAgent
 from app.agents.knowledge_agent import KnowledgeAgent
-from app.agents.patient_data_agent import PatientDataAgent
+from app.agents.patient_data_agent import MEASURE_RANGES, PatientDataAgent
 from app.agents.prediction_agent import get_prediction_agent
 from app.agents.profile_extractor import extract_profile, is_risk_request
 from app.agents.recommendation_agent import get_recommendation_agent, profile_to_state
-from app.agents.rule_agent import RuleAgent
+from app.agents.rule_agent import RuleAgent, extract_measurements
 from app.kb.document_retriever import strip_accents
 
 GREETING_RE = r"^(xin chao|chao|hello|hi|cam on|thanks?)\b[\s!.?]*$"
@@ -32,13 +34,14 @@ GREETING_RE = r"^(xin chao|chao|hello|hi|cam on|thanks?)\b[\s!.?]*$"
 
 class CoordinatorState(TypedDict, total=False):
     request_id: str
-    task: str                      # "chat" | "assess"
+    task: str                      # "chat" | "assess" | "forecast" | "whatif" | "plan"
     question: str
     history: list[dict]
     kind: str                      # dataset for assessment: cdc | pima
     features: dict
     measurements: dict
     glucose_unit: str
+    params: dict                   # inputs of the forecast / whatif / plan tasks
     intent: str
     status: str                    # ok | invalid
     safety: dict
@@ -56,18 +59,26 @@ class CoordinatorState(TypedDict, total=False):
     messages: Annotated[list[dict], operator.add]   # structured audit messages, one per node
 
 
+def chat_measurements(question: str, prof: dict) -> dict:
+    """Labs and age stated in the chat message, shared with every agent; implausible values are ignored."""
+    m = extract_measurements(question)
+    if "_age_years" in prof:
+        m["age"] = prof["_age_years"]
+    return {k: v for k, v in m.items() if MEASURE_RANGES[k][0] <= v <= MEASURE_RANGES[k][1]}
+
+
 def intake(state: CoordinatorState):
     t0 = time.perf_counter()
     q = state.get("question", "")
     extra = {}
     prof = extract_profile(q) if state["task"] == "chat" else {}
-    if state["task"] == "assess":
-        intent = "assess"
+    if state["task"] != "chat":
+        intent = state["task"]
     elif is_risk_request(q, prof):
         intent = "assess"
         extra = {"task": "assess", "kind": "cdc", "chat_assess": True,
                  "features": {k: v for k, v in prof.items() if not k.startswith("_")},
-                 "measurements": {"age": prof["_age_years"]} if "_age_years" in prof else {}}
+                 "measurements": chat_measurements(q, prof)}
     elif re.match(GREETING_RE, strip_accents(q.strip())):
         intent = "greeting"
     else:
@@ -195,6 +206,39 @@ def explain(state: CoordinatorState):
                                 payload={"sources": len(r.get("sources", []))}, evidence=[s["id"] for s in r.get("sources", [])])}
 
 
+def forecast(state: CoordinatorState):
+    """Glucose diary: statistics -> LSTM forecast -> threshold alerts."""
+    p, agent, t0 = state["params"], GlucoseMonitoringAgent(), time.perf_counter()
+    stats = agent.statistics(p["readings"])
+    s1 = step(state, agent.name, f"thống kê {stats['n']} lần đo: TIR {stats['tir_pct']}%, xu hướng {stats['trend']}", t0,
+              payload={"n": stats["n"]})
+    t0 = time.perf_counter()
+    fc = get_prediction_agent().forecast(p["readings"], p.get("hours"), p.get("steps", 3))
+    s2 = step(state, "Prediction Agent", f"{fc['model']} dự báo {len(fc['forecast'])} bước", t0,
+              version=f"{fc['model'].lower()}@glucose_forecaster:{model_versions().get('glucose_forecaster.pt')}")
+    t0 = time.perf_counter()
+    alerts = agent.alerts(stats, fc)
+    s3 = step(state, agent.name, f"kiểm tra ngưỡng: {len(alerts)} cảnh báo", t0, payload={"alerts": len(alerts)})
+    return {"result": agent.compose(stats, fc, alerts), **{k: s1[k] + s2[k] + s3[k] for k in ("trace", "messages")}}
+
+
+def whatif(state: CoordinatorState):
+    t0 = time.perf_counter()
+    r = FeatureAttributionAgent().what_if(state["kind"], state["features"], state["params"].get("changes"))
+    return {"result": r, **step(state, "Feature Attribution Agent", f"what-if {r['before']:.2f} → {r['after']:.2f}", t0,
+                                payload={"changed": list(r["changes"])},
+                                version=f"{state['kind']}_deep:{model_versions().get(state['kind'] + '_deep.pt')}")}
+
+
+def plan_only(state: CoordinatorState):
+    t0, p = time.perf_counter(), state["params"]
+    plan = get_recommendation_agent().plan(profile_to_state(p["profile"]), p.get("months", 6))
+    return {"plan": plan, "result": plan,
+            **step(state, "Recommendation Agent", f"DQN lập kế hoạch {len(plan['steps'])} tháng", t0,
+                   payload={"months": len(plan["steps"]), "simulation_only": True},
+                   version=f"dqn@rl_dqn:{model_versions().get('rl_dqn.pt')}")}
+
+
 def audit(state: CoordinatorState):
     t0 = time.perf_counter()
     own = step(state, "Audit Agent", "ghi bản ghi kiểm toán", t0, payload={"messages": len(state.get("messages", [])) + 1})
@@ -202,6 +246,10 @@ def audit(state: CoordinatorState):
     record = agent.build_record(state, own["messages"][0])
     agent.write(record)
     return {"audit": {"request_id": record["request_id"]}, **own}
+
+
+def route_after_intake(state: CoordinatorState) -> str:
+    return {"forecast": "forecast", "whatif": "whatif", "plan": "plan_only"}.get(state["task"], "rules")
 
 
 def route_after_rules(state: CoordinatorState) -> str:
@@ -223,10 +271,11 @@ def build_graph():
     for name, fn in [("intake", intake), ("rules", rules), ("blocked", blocked), ("greeting", greeting),
                      ("patient_data", patient_data), ("prediction", prediction), ("clinical_rules", clinical_rules),
                      ("attribution", attribution), ("knowledge", knowledge), ("recommendation", recommendation),
-                     ("explain", explain), ("audit", audit)]:
+                     ("explain", explain), ("forecast", forecast), ("whatif", whatif), ("plan_only", plan_only),
+                     ("audit", audit)]:
         g.add_node(name, fn)
     g.add_edge(START, "intake")
-    g.add_edge("intake", "rules")
+    g.add_conditional_edges("intake", route_after_intake, ["rules", "forecast", "whatif", "plan_only"])
     g.add_conditional_edges("rules", route_after_rules, ["blocked", "greeting", "patient_data", "knowledge"])
     g.add_conditional_edges("patient_data", route_after_patient, ["prediction", "audit"])
     g.add_edge("prediction", "clinical_rules")
@@ -234,7 +283,7 @@ def build_graph():
     g.add_edge("attribution", "knowledge")
     g.add_conditional_edges("knowledge", route_after_knowledge, ["recommendation", "explain"])
     g.add_edge("recommendation", "explain")
-    for node in ("blocked", "greeting", "explain"):
+    for node in ("blocked", "greeting", "explain", "forecast", "whatif", "plan_only"):
         g.add_edge(node, "audit")
     g.add_edge("audit", END)
     return g.compile()

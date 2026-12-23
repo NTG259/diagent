@@ -54,3 +54,34 @@ def test_assess_record_has_model_versions_and_review_flag():
     assert rec["prediction"]["dataset"] == "cdc" and rec["total_ms"] > 0
     assert rec["conflicts"] == [c["rule"] for c in r["conflicts"]]
     assert rec["human_review_required"] == r["human_review"]["required"]
+
+
+@pytest.mark.skipif(not (config.MODELS_DIR / "rl_dqn.pt").exists(), reason="models not trained")
+@pytest.mark.parametrize("path, body, agents, models", [
+    ("/api/forecast", {"readings": [142, 168, 131, 155, 178, 149, 160, 183]},
+     ["Coordinator", "Glucose Monitoring Agent", "Prediction Agent", "Glucose Monitoring Agent", "Audit Agent"],
+     {"glucose_forecaster.pt"}),
+    ("/api/whatif", {"kind": "cdc", "features": {"BMI": 32, "AgeYears": 55, "HighBP": 1}, "measurements": {"BMI": 28}},
+     ["Coordinator", "Feature Attribution Agent", "Audit Agent"], {"cdc_deep.pt"}),
+    ("/api/plan", {"profile": {"hba1c": 8.2, "bmi": 30}},
+     ["Coordinator", "Recommendation Agent", "Audit Agent"], {"rl_dqn.pt"}),
+])
+def test_direct_endpoints_are_audited(path, body, agents, models):
+    r = client.post(path, json=body)
+    assert r.status_code == 200
+    rec = find_record(r.json()["request_id"])
+    assert [m["agent"] for m in rec["messages"]] == agents and rec["status"] == "ok"
+    assert set(rec["model_versions"]) == models
+
+
+@pytest.mark.skipif(not (config.MODELS_DIR / "rl_dqn.pt").exists(), reason="models not trained")
+def test_assess_record_includes_the_dqn_version():
+    from tests.test_api_end_to_end import CDC
+    rid = client.post("/api/assess", json={"kind": "cdc", "features": CDC}).json()["request_id"]
+    assert set(find_record(rid)["model_versions"]) == {"cdc_deep.pt", "rl_dqn.pt"}
+
+
+def test_failed_direct_request_is_audited():
+    before = len(_lines())
+    assert client.post("/api/forecast", json={"readings": [120] * 8, "hours": [6.0]}).status_code == 422
+    assert len(_lines()) == before + 1 and json.loads(_lines()[-1])["status"] == "error"

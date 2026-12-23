@@ -13,10 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from app import config
 from app.agents import coordinator_graph
 from app.agents.audit_agent import find_record
-from app.agents.feature_attribution_agent import FeatureAttributionAgent
-from app.agents.glucose_monitoring_agent import GlucoseMonitoringAgent
 from app.agents.prediction_agent import age_to_brfss_category
-from app.agents.recommendation_agent import get_recommendation_agent, profile_to_state
 from app.kb.graph_store import get_graph_store
 from app.schemas import AssessRequest, ChatRequest, ForecastRequest, PlanRequest
 from ml.common import load_json
@@ -24,6 +21,16 @@ from ml.common import load_json
 logging.basicConfig(level=logging.INFO)
 app = FastAPI(title="DiaAgent – Hệ đa agent tư vấn đái tháo đường", version="1.0")
 WEB_DIR = config.PROJECT_ROOT / "web"
+
+
+def _run(state: dict) -> dict:
+    """Run one Coordinator task and map known failures to HTTP errors."""
+    try:
+        return coordinator_graph.run(state)
+    except FileNotFoundError as exc:
+        raise HTTPException(503, "Chưa có mô hình – hãy chạy các script huấn luyện trong ml/") from exc
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
 
 
 @app.get("/api/health")
@@ -42,14 +49,8 @@ def chat(req: ChatRequest):
 @app.post("/api/assess")
 def assess(req: AssessRequest):
     """Raw inputs go to the Patient Data Agent (validation, BMI, unit conversion); invalid -> HTTP 422."""
-    try:
-        out = coordinator_graph.run({"task": "assess", "kind": req.kind, "features": dict(req.features),
-                                     "measurements": dict(req.measurements), "glucose_unit": req.glucose_unit,
-                                     "question": ""})
-    except FileNotFoundError as exc:
-        raise HTTPException(503, "Chưa có mô hình – hãy chạy các script huấn luyện trong ml/") from exc
-    except ValueError as exc:
-        raise HTTPException(422, str(exc)) from exc
+    out = _run({"task": "assess", "kind": req.kind, "features": dict(req.features),
+                "measurements": dict(req.measurements), "glucose_unit": req.glucose_unit, "question": ""})
     if out.get("status") == "invalid":
         raise HTTPException(422, {"message": out["message"], "errors": out["errors"], "warnings": out["warnings"],
                                   "request_id": out["request_id"], "trace": out["trace"]})
@@ -67,10 +68,7 @@ def audit_record(request_id: str):
 
 @app.post("/api/forecast")
 def forecast(req: ForecastRequest):
-    try:
-        return GlucoseMonitoringAgent().analyse(req.readings, req.hours, req.steps)
-    except ValueError as exc:
-        raise HTTPException(422, str(exc)) from exc
+    return _run({"task": "forecast", "params": {"readings": req.readings, "hours": req.hours, "steps": req.steps}})
 
 
 @app.post("/api/whatif")
@@ -79,12 +77,12 @@ def whatif(req: AssessRequest):
     feats = dict(req.features)
     if req.kind == "cdc" and "AgeYears" in feats:
         feats["Age"] = age_to_brfss_category(feats.pop("AgeYears"))
-    return FeatureAttributionAgent().what_if(req.kind, feats, req.measurements or None)
+    return _run({"task": "whatif", "kind": req.kind, "features": feats, "params": {"changes": req.measurements or None}})
 
 
 @app.post("/api/plan")
 def plan(req: PlanRequest):
-    return get_recommendation_agent().plan(profile_to_state(req.profile), req.months)
+    return _run({"task": "plan", "params": {"profile": req.profile, "months": req.months}})
 
 
 @app.get("/api/graph")

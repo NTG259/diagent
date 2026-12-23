@@ -61,6 +61,20 @@ def step(state: dict, agent: str, action: str, t0: float, status: str = "ok", pa
     return {"trace": [{"agent": agent, "action": action, "ms": ms}], "messages": [msg]}
 
 
+def _models_used(state: dict) -> set[str]:
+    """Model files that produced the result of this request."""
+    used = set()
+    if state.get("prediction"):
+        used.add(f"{state['prediction']['dataset']}_deep.pt")
+    if state.get("task") == "whatif":
+        used.add(f"{state['kind']}_deep.pt")
+    if state.get("task") == "forecast":
+        used.add("glucose_forecaster.pt")
+    if state.get("plan"):
+        used.add("rl_dqn.pt")
+    return used
+
+
 class AuditAgent:
     name = "Audit Agent"
 
@@ -68,7 +82,7 @@ class AuditAgent:
         messages = list(state.get("messages", [])) + [own_message]
         result = state.get("result") or {}
         pred = state.get("prediction")
-        used = {"cdc": "cdc_deep.pt", "pima": "pima_deep.pt"}.get(pred["dataset"] if pred else "", None)
+        used = _models_used(state)
         safety = state.get("safety")
         status = state.get("status") or ("blocked" if safety and not safety["allowed"] else "ok")
         return {
@@ -76,8 +90,7 @@ class AuditAgent:
             "timestamp": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "task": state.get("task"), "intent": state.get("intent"), "status": status,
             "question_chars": len(state.get("question") or ""),
-            "model_versions": {k: v for k, v in model_versions().items()
-                               if k == used or (state.get("plan") and k == "rl_dqn")} if pred else {},
+            "model_versions": {k: v for k, v in model_versions().items() if k in used},
             "knowledge_version": next((m["version"] for m in messages if m["agent"] == "Knowledge Agent"), None),
             "prediction": ({k: pred[k] for k in ("dataset", "model", "probability", "threshold", "risk_level")}
                            if pred else None),

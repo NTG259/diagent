@@ -72,6 +72,11 @@ class ExplanationAgent:
             parts.append("**Cảnh báo:** " + safety["message"])
         for fl in safety.get("flags", []):
             parts.append(f"- {fl['message']}")
+        missing = knowledge.get("missing_aspect") if knowledge else None
+        if missing:
+            parts.append(f"Cơ sở tri thức có tài liệu về chủ đề này nhưng chưa có thông tin về **{missing}**, nên tôi không "
+                         "trả lời để tránh thông tin thiếu căn cứ. Bạn nên hỏi bác sĩ hoặc dược sĩ.")
+            return {"answer": "\n\n".join(parts), "sources": [], "facts": []}
         if not docs:
             parts.append("Tôi chưa tìm thấy tài liệu phù hợp trong cơ sở tri thức cho câu hỏi này, nên không đưa ra câu "
                          "trả lời để tránh thông tin thiếu căn cứ. Bạn có thể hỏi cụ thể hơn về đái tháo đường.")

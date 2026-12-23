@@ -102,3 +102,23 @@ def test_assess_invalid_input_stops_with_422():
 def test_assess_missing_cdc_fields_is_422():
     r = client.post("/api/assess", json={"kind": "cdc", "features": {"BMI": 30}})
     assert r.status_code == 422 and "Thiếu" in r.json()["detail"]["message"]
+
+
+def test_chat_glucose_reaches_the_plan():
+    q = "Tôi 55 tuổi, BMI 31, huyết áp cao, đường huyết lúc đói {}, nguy cơ tiểu đường của tôi thế nào?"
+    for value in ("140 mg/dL", "7,8 mmol/L"):
+        r = client.post("/api/chat", json={"question": q.format(value)}).json()
+        assert abs(r["plan"]["initial_state"]["hba1c"] - 6.5) < 0.02
+        assert "low_risk_but_diabetic_labs" in [c["rule"] for c in r["conflicts"]]
+
+
+def test_chat_implausible_glucose_does_not_stop_the_answer():
+    q = "Tôi 55 tuổi, BMI 31, huyết áp cao, đường huyết lúc đói 9000, nguy cơ tiểu đường của tôi thế nào?"
+    r = client.post("/api/chat", json={"question": q})
+    assert r.status_code == 200 and "answer" in r.json()
+
+
+def test_chat_says_when_the_asked_aspect_is_not_covered():
+    r = client.post("/api/chat", json={"question": "Metformin có tác dụng phụ gì?"}).json()
+    assert r["sources"] == [] and "tác dụng phụ" in r["answer"]
+    assert client.post("/api/chat", json={"question": "Metformin là thuốc gì?"}).json()["sources"]

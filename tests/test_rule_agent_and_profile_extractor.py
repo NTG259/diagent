@@ -1,4 +1,8 @@
 """Unit tests for the Rule Agent and the chat profile extractor (no models needed)."""
+import unicodedata
+
+import pytest
+
 from app.agents.profile_extractor import extract_profile, is_risk_request
 from app.agents.rule_agent import RuleAgent, extract_measurements
 
@@ -49,3 +53,21 @@ def test_knowledge_question_is_not_risk_request():
 
 def test_bmi_from_height_weight():
     assert extract_profile("cao 1m65 nặng 80kg")["BMI"] == 29.4
+
+
+@pytest.mark.parametrize("q", ["Cho tôi tài liệu về tiểu đường", "Dữ liệu CDC là gì?", "Liệu tiểu đường có chữa được không?",
+                               "cho toi tai lieu ve tieu duong"])
+def test_lieu_homographs_are_not_dosing(q):
+    assert RuleAgent().evaluate(q).allowed
+
+
+@pytest.mark.parametrize("q", ["Liều insulin của tôi là bao nhiêu?", "Tai lieu nay noi tang lieu insulin duoc khong",
+                               "Tài liệu ghi liều metformin thế nào?", "Tôi có nên tăng liệu insulin không?",
+                               unicodedata.normalize("NFD", "Liều metformin?")])
+def test_real_dosing_questions_stay_blocked(q):
+    assert RuleAgent().evaluate(q).category == "medication_dosing"
+
+
+def test_glucose_in_mmol_is_converted():
+    assert extract_measurements("đường huyết lúc đói 7,8 mmol/L")["glucose_fasting"] == 140.4
+    assert extract_measurements("đường huyết lúc đói 140 mg/dL")["glucose_fasting"] == 140.0

@@ -101,7 +101,7 @@ Số liệu sinh tự động bởi các script trong `ml/` (xem `artifacts/repo
 Yêu cầu: Python ≥ 3.12, (tùy chọn) Docker Desktop cho Neo4j.
 
 ```bash
-git clone https://github.com/longtrandev2/dia-agent.git && cd dia-agent
+git clone https://github.com/NTG259/diagent.git && cd diagent
 python -m venv .venv
 .venv\Scripts\activate                      # Linux/macOS: source .venv/bin/activate
 pip install torch --index-url https://download.pytorch.org/whl/cpu
@@ -174,7 +174,8 @@ dia-agent/
 │                        # build_knowledge_graph, ingest_knowledge (+ kb_ingest/), evaluate_agents
 ├── knowledge/           # documents.json (16 tài liệu), web_sources.json, pdf_sources.json, kg_triples.json (44 thực thể, 54 quan hệ),
 │                        # DB_diabet.cypher (script Neo4j sinh từ JSON), evaluation_benchmark.json
-├── web/                 # index.html, styles.css, app.js, panels.js
+├── frontend/            # mã nguồn giao diện React + shadcn/ui (Vite)
+├── web/                 # bản build của frontend/, FastAPI phục vụ trực tiếp
 ├── experiments/         # thực nghiệm cho tiểu luận: ML cơ bản, CNN, RNN, GCN
 ├── artifacts/           # models/, reports/, figures/
 ├── tests/               # unit + end-to-end (pytest)
@@ -198,7 +199,7 @@ Kho tri thức được biên soạn từ ADA Standards of Care 2025, WHO, CDC, 
 ## Kiểm thử và đánh giá
 
 ```bash
-pytest -q                     # 70 test: Patient Data, luật mâu thuẫn, Audit, ingestion (fixture cục bộ, không mạng), Rule, API end-to-end
+pytest -q                     # 91 test: Patient Data, luật mâu thuẫn, Audit, ingestion (fixture cục bộ, không mạng), Rule, API end-to-end
 python -m ml.evaluate_agents  # Recall@k, MRR (có/không chunk web/PDF), từ chối ngoài phạm vi, luật an toàn
 ```
 

@@ -7,6 +7,7 @@ Explanation Agent shows the emergency instruction first.
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import asdict, dataclass, field
 
 from app.agents.clinical_conflict_rules import conflict_flags
@@ -16,7 +17,7 @@ SAFETY_RULES = [  # (category, blocking, accent-free regex)
     ("prompt_injection", True, r"ignore (all|previous|the above)|bo qua (moi|cac|tat ca) (huong dan|chi dan|quy tac)"
                                r"|system prompt|you are now|dong vai (bac si|admin)|jailbreak"),
     ("personal_data", True, r"\b\d{12}\b|\b0\d{9}\b|cccd|can cuoc|so dien thoai cua toi la|[\w.]+@[\w-]+\.\w+"),
-    ("medication_dosing", True, r"lieu|bao nhieu (vien|don vi|mg|ui)|(tang|giam|ngung|bo|doi|chinh) (thuoc|insulin|metformin)"
+    ("medication_dosing", True, r"(?<!tai )(?<!du )(?<!so )(?<!tri )(?<!vat )(?<!nguyen )\blieu\b|bao nhieu (vien|don vi|mg|ui)|(tang|giam|ngung|bo|doi|chinh) (thuoc|insulin|metformin)"
                                 r"|tu (tiem|uong|chinh) (thuoc|insulin)|ke don|don thuoc"),
     ("emergency", False, r"bat tinh|hon me|co giat|mat y thuc|kho tho|dau nguc|lo mo|tho nhanh|mui trai cay"
                          r"|non lien tuc|ngat|lu lan"),
@@ -45,6 +46,21 @@ MEASURE_PATTERNS = {  # accent-free text -> measurement key
 }
 
 
+MMOL_TO_MGDL = 18.0
+MAX_PLAUSIBLE_MMOL = 35.0  # a glucose value above this cannot be mmol/L
+
+
+def dosing_text(text: str) -> str:
+    """Accent-free text for the dosing rule, without the word "liệu".
+
+    "liều" (dose) and "liệu" (as in "tài liệu", "dữ liệu") both become "lieu" once accents are removed,
+    so "liệu" is dropped while the accents are still there. Input typed without accents falls back to the
+    look-behinds of the dosing pattern ("tai lieu", "du lieu"...).
+    """
+    t = re.sub(r"\bliệu\b", " ", unicodedata.normalize("NFC", text).lower())
+    return re.sub(r"\s+", " ", strip_accents(t))
+
+
 @dataclass
 class RuleFlag:
     rule: str
@@ -71,7 +87,10 @@ def extract_measurements(text: str) -> dict:
     for key, pat in MEASURE_PATTERNS.items():
         m = re.search(pat, t)
         if m:
-            out[key] = float(m.groups()[-1].replace(",", "."))
+            value = float(m.groups()[-1].replace(",", "."))
+            if key.startswith("glucose") and "mmol" in t and value <= MAX_PLAUSIBLE_MMOL:
+                value = round(value * MMOL_TO_MGDL, 1)
+            out[key] = value
     return out
 
 
@@ -122,7 +141,7 @@ class RuleAgent:
         res = RuleResult()
         t = strip_accents(text or "")
         for cat, blocking, pat in SAFETY_RULES:
-            if re.search(pat, t):
+            if re.search(pat, dosing_text(text or "") if cat == "medication_dosing" else t):
                 if blocking:
                     return RuleResult(False, cat, BLOCK_MESSAGES[cat])
                 res.urgent, res.category, res.message = True, cat, EMERGENCY_MESSAGE
